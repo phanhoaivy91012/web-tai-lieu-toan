@@ -1600,7 +1600,6 @@ export default function App() {
     const saved = localStorage.getItem('vy_student_session');
     return saved ? JSON.parse(saved) : null;
   });
-  const [loginMode, setLoginMode] = useState('student'); // 'student' | 'teacher'
   const [loginId, setLoginId] = useState(''); // Mã HS (VD: 001) hoặc Email GV
   const [password, setPassword] = useState('');
 
@@ -1780,10 +1779,10 @@ Lời giải: Hai vectơ bằng nhau có chung điểm đầu A thì điểm cu�
     return match ? match[0] : input.trim();
   };
 
-  // ================= XỬ LÝ ĐĂNG NHẬP HỌC SINH (MÃ 4 SỐ) & GIÁO VIÊN =================
+  // ================= XỬ LÝ ĐĂNG NHẬP HỌC SINH & GIÁO VIÊN =================
   const handleUnifiedLogin = async (e) => {
     e.preventDefault();
-    if (loginMode === 'teacher') {
+    if (loginId.trim().includes('@')) {
       const { error } = await supabase.auth.signInWithPassword({
         email: loginId.trim(),
         password
@@ -1792,10 +1791,10 @@ Lời giải: Hai vectơ bằng nhau có chung điểm đầu A thì điểm cu�
       setLoginId('');
       setPassword('');
     } else {
-      // Học sinh đăng nhập bằng Mã HS 4 số (VD: gõ 1 hoặc 0001 đều tự hiểu là 0001)
+      // Học sinh dùng mã đã cấp; mã ngắn vẫn tương thích với mã cũ
       const rawCode = loginId.trim();
-      const padded4Code = /^\d+$/.test(rawCode) ? rawCode.padStart(4, '0').slice(-4) : rawCode;
-      const padded3Code = /^\d+$/.test(rawCode) ? rawCode.padStart(3, '0') : rawCode;
+      const padded4Code = /^\d{1,4}$/.test(rawCode) ? rawCode.padStart(4, '0') : rawCode;
+      const padded3Code = /^\d{1,3}$/.test(rawCode) ? rawCode.padStart(3, '0') : rawCode;
 
       const { data: stu, error } = await supabase
         .from('student_accounts')
@@ -1805,7 +1804,7 @@ Lời giải: Hai vectơ bằng nhau có chung điểm đầu A thì điểm cu�
         .maybeSingle();
 
       if (error || !stu) {
-        return alert('Sai Mã học sinh (4 số) hoặc Mật khẩu! Em vui lòng kiểm tra lại.');
+        return alert('Mã học sinh hoặc mật khẩu không đúng. Vui lòng kiểm tra lại.');
       }
       setCurrentStudent(stu);
       localStorage.setItem('vy_student_session', JSON.stringify(stu));
@@ -3230,37 +3229,17 @@ Hãy đọc chính xác nội dung Toán học trong ảnh và xuất ra định
             <p className="text-xs text-slate-500 font-medium">Đăng nhập để truy cập Bài giảng, Tài liệu & Bài tập theo lớp</p>
           </div>
 
-          {/* Chuyển chế độ Đăng nhập Học sinh / Giáo viên */}
-          <div className="grid grid-cols-2 gap-1.5 bg-slate-100 p-1.5 rounded-2xl border border-slate-200">
-            <button
-              type="button"
-              onClick={() => { setLoginMode('student'); setLoginId(''); setPassword(''); }}
-              className={`py-2.5 rounded-xl text-xs sm:text-sm font-extrabold transition ${
-                loginMode === 'student' ? 'bg-white text-blue-700 shadow-sm border border-slate-200/80' : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              🎓 Học sinh Đăng nhập
-            </button>
-            <button
-              type="button"
-              onClick={() => { setLoginMode('teacher'); setLoginId(''); setPassword(''); }}
-              className={`py-2.5 rounded-xl text-xs sm:text-sm font-extrabold transition ${
-                loginMode === 'teacher' ? 'bg-[#2563eb] text-white shadow-sm' : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              👨‍🏫 Giáo viên Quản trị
-            </button>
-          </div>
-
           <form onSubmit={handleUnifiedLogin} className="space-y-4">
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1.5">
-                {loginMode === 'student' ? 'Mã số Học sinh (VD: 0001):' : 'Email Giáo viên:'}
+              <label htmlFor="vy-login-id" className="block text-sm font-semibold text-slate-700 mb-1.5">
+                Email giáo viên hoặc mã số học sinh
               </label>
               <input
-                type={loginMode === 'student' ? 'text' : 'email'}
+                id="vy-login-id"
+                type="text"
                 required
-                placeholder={loginMode === 'student' ? 'Nhập mã học sinh (VD: 0001)...' : 'Nhập email giáo viên...'}
+                autoComplete="username"
+                placeholder="Email hoặc mã học sinh (VD: 101401)"
                 value={loginId}
                 onChange={(e) => setLoginId(e.target.value)}
                 className="w-full px-4 py-3 bg-slate-50 border border-slate-300 rounded-xl text-sm text-slate-900 focus:bg-white focus:border-blue-600 outline-none font-medium"
@@ -3268,11 +3247,13 @@ Hãy đọc chính xác nội dung Toán học trong ảnh và xuất ra định
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1.5">Mật khẩu:</label>
+              <label htmlFor="vy-login-password" className="block text-sm font-semibold text-slate-700 mb-1.5">Mật khẩu</label>
               <input
+                id="vy-login-password"
                 type="password"
                 required
-                placeholder="Nhập mật khẩu..."
+                autoComplete="current-password"
+                placeholder="VD: 123"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 className="w-full px-4 py-3 bg-slate-50 border border-slate-300 rounded-xl text-sm text-slate-900 focus:bg-white focus:border-blue-600 outline-none font-medium"
@@ -3283,7 +3264,7 @@ Hãy đọc chính xác nội dung Toán học trong ảnh và xuất ra định
               type="submit"
               className="w-full py-3.5 rounded-xl font-extrabold text-sm shadow-md transition bg-[#2563eb] hover:bg-blue-700 text-white"
             >
-              {loginMode === 'student' ? 'Vào Lớp Học Ngay →' : 'Đăng Nhập Quyền Giáo Viên →'}
+              Đăng nhập →
             </button>
           </form>
         </div>
