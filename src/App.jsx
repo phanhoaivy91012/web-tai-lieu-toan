@@ -1,21 +1,103 @@
 import React, { useState, useEffect } from 'react';
-import MrvyGateway from './MrvyGateway';
-import ExamClassDashboard from './ExamClassDashboard';
 import { supabase } from './supabaseClient';
 import VzotaPanel from './VzotaPanel';
-import { parseAzotaWordFile } from './azotaWordParser';
-import WordFormulaEditor from './WordFormulaEditor';
-import DOMPurify from 'dompurify';
-import './examMath.css';
-import './wordFormulaFix.css';
-import ExamGuard from './ExamGuard';
-import ExamTeacherMonitor from './ExamTeacherMonitor';
 import { 
   BookOpen, FileText, CheckSquare, Info, Lock, LogOut, 
   Eye, EyeOff, Key, Plus, Trash2, Upload, Award, Users, 
   ExternalLink, Maximize2, Minimize2, Sparkles, Wand2, 
   Download, FileUp, CheckCircle2, Layers, ScanLine
 } from 'lucide-react';
+
+const WEB_TOAN_STUDIO_CSS = String.raw`
+.vz-studio-app{--vz-bg:#f5f6f8;--vz-surface:#fff;--vz-ink:#172137;--vz-muted:#747f92;--vz-line:#e8ecf2;--vz-blue:#2e58db;--vz-blue-soft:#f0f4ff;--vz-ok:#0d997e;background:var(--vz-bg)!important;color:var(--vz-ink);font-family:"Be Vietnam Pro",Inter,system-ui,-apple-system,"Segoe UI",sans-serif;min-width:0}
+.vz-studio-app,.vz-studio-app *{box-sizing:border-box}
+.vz-studio-app button,.vz-studio-app input,.vz-studio-app select{font-family:inherit}
+.vz-studio-app button{transition:background-color .16s ease,color .16s ease,border-color .16s ease,box-shadow .16s ease}
+.vz-studio-app button:focus-visible,.vz-studio-app summary:focus-visible,.vz-studio-app input:focus-visible{outline:3px solid rgba(46,88,219,.22);outline-offset:2px}
+.vz-studio-header{position:sticky!important;top:0;z-index:40!important;background:#fff!important;border-bottom:1px solid var(--vz-line)!important;box-shadow:0 2px 20px rgba(20,40,70,.035)!important}
+.vz-studio-header-inner{max-width:none!important;display:grid!important;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"nav actions" "context context";gap:10px 15px!important;padding:12px clamp(14px,2vw,28px)!important;align-items:center}
+.vz-studio-header-inner>div:first-child{grid-area:nav;min-width:0;display:flex;flex-wrap:wrap;gap:16px}
+.vz-studio-brand{display:flex!important;align-items:center;gap:10px;background:transparent!important;box-shadow:none!important;color:var(--vz-ink)!important;font-size:14px!important;letter-spacing:-.3px!important;padding:0!important;white-space:nowrap}
+.vz-studio-brand-mark{display:grid;place-items:center;background:var(--vz-blue);color:#fff;width:36px;height:36px;border-radius:11px;font-size:20px;font-weight:900}
+.vz-studio-brand small{font-weight:500;color:var(--vz-muted);text-transform:none;font-size:12px;letter-spacing:0;margin-left:3px}
+.vz-studio-navigation{overflow:auto;min-width:0;scrollbar-width:thin;white-space:nowrap;background:transparent!important;border:0!important;border-radius:0!important;padding:0!important;gap:3px!important}
+.vz-studio-navigation button{border-radius:9px!important;min-height:39px;padding:0 11px!important;white-space:nowrap;color:#5c687c!important;font-size:12px!important;font-weight:650!important;box-shadow:none!important;background:transparent!important}
+.vz-studio-navigation button:hover{background:#f3f5f8!important;color:var(--vz-ink)!important}
+.vz-studio-navigation button:has(span):is(.bg-\[\#2563eb\]){color:var(--vz-blue)!important;background:var(--vz-blue-soft)!important}
+.vz-studio-navigation button[class*="bg-[#2563eb]"]{color:var(--vz-blue)!important;background:var(--vz-blue-soft)!important}
+.vz-studio-context{grid-area:context;display:flex;flex-wrap:wrap;gap:8px!important;padding-top:9px;border-top:1px solid #f1f3f6}
+.vz-studio-context>div{background:#f4f6fa!important;border:1px solid #edf0f5!important;border-radius:11px!important;gap:2px}
+.vz-studio-context button{border-radius:8px!important;min-height:32px;padding:6px 11px!important;font-size:12px!important;box-shadow:none!important}
+.vz-studio-context button[class*="bg-blue-600"],.vz-studio-context button[class*="bg-indigo-600"],.vz-studio-context button[class*="bg-amber-500"]{background:white!important;color:var(--vz-blue)!important;box-shadow:0 1px 4px #d6dce9!important}
+.vz-studio-account-actions{grid-area:actions;white-space:nowrap}
+.vz-studio-account-actions button{border-radius:9px!important;min-height:35px!important;box-shadow:none!important}
+.vz-studio-account-actions button:first-child{background:#eef2fe!important;border:1px solid #e2e8fb!important;color:var(--vz-blue)!important}
+.vz-studio-main{max-width:none!important;padding:clamp(10px,1.5vw,20px)!important;width:100%;min-width:0}
+.vz-studio-layout{display:grid!important;grid-template-columns:280px minmax(0,1fr)!important;gap:16px!important;align-items:start;min-width:0}
+.vz-studio-layout:has(.vz-studio-sidebar-collapsed){grid-template-columns:minmax(0,1fr)!important}
+.vz-studio-sidebar.vz-studio-sidebar-collapsed{display:none!important}
+.vz-studio-layout>div{grid-column:auto!important;min-width:0}
+.vz-studio-sidebar{min-width:0;gap:12px!important;position:sticky;top:137px;max-height:calc(100dvh - 150px)}
+.vz-studio-sidebar .vz-studio-library{border-radius:15px!important;box-shadow:none!important;border:1px solid var(--vz-line)!important;min-height:240px;overflow:auto;max-height:calc(100dvh - 220px)!important;padding:12px!important}
+.vz-studio-sidebar .vz-studio-library>div:first-child{padding:4px 6px 10px!important}
+.vz-studio-sidebar .vz-studio-library h2{font-size:11px!important;letter-spacing:.02em!important;text-transform:none!important;font-weight:800!important;color:#43516a!important;line-height:1.6}
+.vz-studio-create-button{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;padding:11px 12px;background:var(--vz-blue);border:1px solid var(--vz-blue);border-radius:11px;color:white;font-size:13px;font-weight:750;box-shadow:0 3px 9px rgba(46,88,219,.12)}
+.vz-studio-create-button:hover{background:#244ac5}
+.vz-studio-search{display:flex;align-items:center;gap:6px;border:1px solid var(--vz-line);background:#f8fafc;border-radius:10px;padding:0 10px;min-height:39px;margin:12px 2px}
+.vz-studio-search-icon{color:var(--vz-muted);font-size:21px;line-height:1}
+.vz-studio-search input{width:100%;background:transparent!important;outline:0;border:0!important;box-shadow:none!important;font-size:12px;color:var(--vz-ink);min-width:0}
+.vz-studio-search:focus-within{border-color:#b0bff9;background:#fff}
+.vz-studio-empty{text-align:center;color:var(--vz-muted);padding:24px 10px;font-size:12px}
+.vz-studio-library-card{position:relative;padding:13px 12px!important;margin-bottom:6px;min-height:68px!important;background:#fff!important;border:1px solid #edf0f5!important;border-radius:11px!important;box-shadow:none!important;outline:none}
+.vz-studio-library-card:hover{border-color:#c5d1f7!important;background:#f9fbff!important}
+.vz-studio-library-card[class*="bg-blue-50"]{background:var(--vz-blue-soft)!important;border-color:#b8c7fb!important;box-shadow:none!important;--tw-ring-shadow:0 0 #0000!important}
+.vz-studio-library-card>div:first-child{padding-right:20px;align-items:flex-start}
+.vz-studio-library-card>div:first-child>span:first-child{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:12px!important;line-height:1.55;font-weight:750!important;color:var(--vz-ink)!important}
+.vz-studio-library-card>div:first-child>span:last-child{border:0!important;background:#eef4f0!important;color:#378773!important;font-size:9px!important;padding:3px 5px!important;margin-left:4px}
+.vz-studio-item-menu{position:relative;z-index:4;min-height:2px}
+.vz-studio-item-menu>summary{list-style:none;display:grid;place-items:center;position:absolute;top:-36px;right:0;width:29px;height:25px;cursor:pointer;border-radius:8px;font-size:20px;line-height:1;color:#53627a;background:#f5f7fa}
+.vz-studio-item-menu>summary::-webkit-details-marker{display:none}
+.vz-studio-item-menu>summary:hover{background:#e9edf7}
+.vz-studio-item-actions{position:relative;width:100%;border:1px solid var(--vz-line)!important;background:#fff;box-shadow:0 5px 16px rgba(30,42,67,.07);padding:7px!important;border-radius:10px!important;display:flex!important;flex-direction:column;gap:5px;align-items:stretch!important;z-index:5;margin:7px 0 2px!important}
+.vz-studio-item-actions>button,.vz-studio-item-actions>div>button{padding:8px 10px!important;min-height:32px!important;width:100%;border-radius:7px!important;font-size:12px!important;text-align:left;justify-content:flex-start;box-shadow:none!important}
+.vz-studio-item-actions>div{display:grid!important;grid-template-columns:minmax(0,1fr) 36px;gap:5px}
+.vz-studio-workspace{min-width:0}
+.vz-studio-workspace-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:5px 4px 15px;min-height:59px}
+.vz-studio-workspace-caption{min-width:0}
+.vz-studio-workspace-caption>span{font-size:10px;color:#8e9ab0;letter-spacing:.13em;font-weight:800}
+.vz-studio-workspace-caption h1{font-size:clamp(15px,1.5vw,21px);font-weight:800;letter-spacing:-.55px;color:var(--vz-ink);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin:3px 0 0}
+.vz-studio-workspace-controls{display:flex;align-items:center;gap:7px;flex-shrink:0}
+.vz-studio-focus-button,.vz-studio-mobile-lessons{padding:9px 13px;border:1px solid #dfe5f3;border-radius:9px;font-size:12px;font-weight:700;background:#fff;color:#3751a4}
+.vz-studio-focus-button:hover,.vz-studio-mobile-lessons:hover{background:var(--vz-blue-soft)}
+.vz-studio-mobile-lessons{display:none}
+.vz-studio-iframe-shell{height:calc(100dvh - 205px)!important;min-height:510px;border-radius:14px!important;box-shadow:0 2px 18px rgba(30,42,67,.035)!important;border:1px solid var(--vz-line)!important}
+.vz-studio-iframe-shell iframe{background:#fff}
+.vz-studio-drawer-header,.vz-studio-drawer-backdrop{display:none}
+.vz-studio-modal-backdrop{position:fixed;inset:0;z-index:100;background:rgba(16,25,46,.48);display:grid;place-items:center;padding:18px;backdrop-filter:blur(2px)}
+.vz-studio-modal{width:min(475px,100%);max-height:min(86dvh,840px);overflow:auto;background:#fff;border:1px solid var(--vz-line);border-radius:17px;padding:22px;box-shadow:0 25px 70px rgba(11,22,46,.22)}
+.vz-studio-modal-top{display:flex;align-items:flex-start;justify-content:space-between;gap:15px;margin-bottom:17px}
+.vz-studio-modal-top>div{display:flex;flex-direction:column;gap:4px}
+.vz-studio-modal-top strong{font-size:20px;font-weight:800;color:var(--vz-ink)}
+.vz-studio-modal-top span{font-size:12px;color:var(--vz-muted)}
+.vz-studio-modal-top button{width:32px;height:32px;border:1px solid var(--vz-line);border-radius:9px;color:#627087;font-size:20px}
+.vz-studio-modal>div:not(.vz-studio-modal-top){border:0!important;box-shadow:none!important;padding:0!important}
+.vz-studio-modal input{font-size:13px!important;min-height:39px}
+.vz-studio-app main>div:not(.vz-studio-layout):not(:empty){border-radius:16px}
+@media(max-width:1350px){.vz-studio-header-inner{grid-template-columns:1fr auto}.vz-studio-navigation{max-width:calc(100vw - 355px)}.vz-studio-layout{grid-template-columns:255px minmax(0,1fr)!important}}
+@media(max-width:960px){.vz-studio-header-inner{grid-template-columns:minmax(0,1fr) auto}.vz-studio-navigation{max-width:calc(100vw - 32px);width:100%;order:2}.vz-studio-header-inner>div:first-child{gap:7px}.vz-studio-context{overflow-x:auto;flex-wrap:nowrap;scrollbar-width:thin}.vz-studio-context>div{flex-shrink:0}.vz-studio-layout{grid-template-columns:minmax(0,1fr)!important}.vz-studio-sidebar{display:none;position:fixed;left:0;top:0;bottom:0;z-index:85;width:min(335px,91vw);max-height:none!important;overflow:auto;padding:17px;background:#f7f9fc;box-shadow:20px 0 65px rgba(16,24,46,.18)}.vz-studio-sidebar.vz-studio-sidebar-open{display:flex}.vz-studio-sidebar .vz-studio-library{max-height:none!important}.vz-studio-drawer-header{display:flex;justify-content:space-between;align-items:center;padding:8px 4px 12px;font-size:14px;color:var(--vz-ink)}.vz-studio-drawer-header button{font-size:24px;width:35px;height:35px;border-radius:9px}.vz-studio-drawer-backdrop{display:none;position:fixed;inset:0;border:0;background:rgba(10,20,40,.38);z-index:80}.vz-studio-drawer-backdrop.vz-studio-drawer-visible{display:block}.vz-studio-mobile-lessons{display:block}.vz-studio-iframe-shell{height:calc(100dvh - 230px)!important;min-height:460px}}
+@media(max-width:600px){.vz-studio-header-inner{display:grid!important;grid-template-columns:1fr auto;grid-template-areas:"nav actions" "context context";padding:10px 12px!important;gap:9px!important}.vz-studio-header-inner>div:first-child{display:flex;flex-wrap:wrap;gap:7px;overflow:hidden}.vz-studio-brand{font-size:13px!important}.vz-studio-brand-mark{width:31px;height:31px;font-size:17px}.vz-studio-navigation{max-width:calc(100vw - 24px);order:2}.vz-studio-navigation button{font-size:11px!important;padding:0 8px!important;min-height:34px}.vz-studio-context{padding-top:6px}.vz-studio-account-actions button{padding:6px!important;min-height:31px!important}.vz-studio-account-actions button span{display:none!important}.vz-studio-main{padding:10px!important}.vz-studio-workspace-head{align-items:flex-start;gap:8px;padding-bottom:11px}.vz-studio-workspace-caption h1{font-size:16px;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.vz-studio-workspace-controls{gap:4px}.vz-studio-workspace-controls button{font-size:10px;min-height:33px;padding:6px 9px}.vz-studio-iframe-shell{height:calc(100dvh - 250px)!important;min-height:380px}.vz-studio-modal{padding:18px}}
+@media(prefers-reduced-motion:reduce){.vz-studio-app button{transition:none}}
+
+.vz-studio-legacy-full-button{display:none!important}
+
+.vz-studio-bottom-navigation{display:none!important}
+.vz-studio-app{padding-bottom:0!important}
+.vz-studio-library-card .vz-studio-item-menu[open] summary{background:#e6edff;color:#2e58db}
+.vz-studio-app .vz-studio-account-actions [title="Đổi mật khẩu tài khoản đang đăng nhập"]{border:1px solid #e8ecf2!important;background:#fff!important;color:#556176!important}
+.vz-studio-app .vz-studio-account-actions button:last-child{border:1px solid #f4e8e8!important;background:#fff8f8!important;color:#bd4658!important}
+@media(max-width:960px){.vz-studio-sidebar.vz-studio-sidebar-collapsed{display:none!important}.vz-studio-sidebar.vz-studio-sidebar-open:not(.vz-studio-sidebar-collapsed){display:flex!important}}
+
+`;
 
 const GRADES = [10, 11, 12, 0];
 const formatGradeLabel = (g, short = false) => (g === 0 ? 'Khác' : short ? `K${g}` : `Khối ${g}`);
@@ -278,25 +360,6 @@ function cleanBrokenVietnamesePdfText(str) {
 // - Phần II: Trắc nghiệm Đúng/Sai a), b), c), d)
 // - Phần III: Trả lời ngắn (Đáp số)
 // ============================================================================
-// Tách phương án Azota đặt trên CÙNG một đoạn Word (A... B... C... D...).
-// Dấu tab trong Word được giữ riêng để không làm mất ranh giới giữa các ô.
-function vySplitAzotaOptionLine(line) {
-  const text = String(line || '').trim();
-  // Lọc các ký hiệu đứng đầu phương án, kể cả dấu * của đáp án gạch chân.
-  const re = /(^|[\t ]+)(\*?[A-D][.)])(?=\s|\$|<|\\|\u00a0|$)/g;
-  const matches = [...text.matchAll(re)];
-  if (!matches.length) return [text];
-  const first = matches[0];
-  const start = first.index + first[1].length;
-  const prefix = text.slice(0, start).trim();
-  const chunks = prefix ? [prefix] : [];
-  for (let i=0;i<matches.length;i++) {
-    const begin = matches[i].index + matches[i][1].length;
-    const end = i+1<matches.length ? matches[i+1].index : text.length;
-    chunks.push(text.slice(begin,end).trim());
-  }
-  return chunks.filter(Boolean);
-}
 function parseSmartMathContentToSlides(lessonTitle, rawText) {
   const slides = [];
   const cleanTitle = (lessonTitle || 'BÀI GIẢNG TOÁN').toUpperCase();
@@ -309,7 +372,7 @@ function parseSmartMathContentToSlides(lessonTitle, rawText) {
   }
 
   // Chia các khối theo từ khóa Câu 1, Câu 2... hoặc [LT]
-  const lines = rawText.replace(/\r\n/g, '\n').split('\n').flatMap(vySplitAzotaOptionLine);
+  const lines = rawText.replace(/\r\n/g, '\n').split('\n');
   let currentPart = 'PHẦN I. CÂU TRẮC NGHIỆM';
   let currentBlocks = [];
   let tempBlock = [];
@@ -413,8 +476,7 @@ function parseSmartMathContentToSlides(lessonTitle, rawText) {
     // Kiểm tra xem có các mệnh đề a), b), c), d) (Dạng ĐÚNG/SAI) hay không
     const tfStatements = [];
     const mcqOptions = [];
-    let duplicateOptionLabel = false;
-    let detectedCorrectIdx = answerKeyMap[qNum] !== undefined ? answerKeyMap[qNum] : null;
+    let detectedCorrectIdx = answerKeyMap[qNum] !== undefined ? answerKeyMap[qNum] : 0;
     let shortAnsValue = '';
 
     expandedBodyLines.forEach(line => {
@@ -442,8 +504,7 @@ function parseSmartMathContentToSlides(lessonTitle, rawText) {
       } else if (mcqMatch) {
         const optIdx = ['A', 'B', 'C', 'D'].indexOf(mcqMatch[2].toUpperCase());
         if (mcqMatch[1] === '*') detectedCorrectIdx = optIdx;
-        if (mcqOptions[optIdx] !== undefined) duplicateOptionLabel = true;
-        mcqOptions[optIdx] = mcqMatch[3].trim();
+        mcqOptions.push(mcqMatch[3].trim());
       } else if (shortMatch) {
         shortAnsValue = shortMatch[2].trim();
       } else if (tfStatements.length === 0 && mcqOptions.length === 0) {
@@ -480,7 +541,7 @@ function parseSmartMathContentToSlides(lessonTitle, rawText) {
     }
 
     // 3. DẠNG TRẢ LỜI NGẮN (PHẦN III)
-    if (shortAnsValue || (mcqOptions.filter(Boolean).length === 0 && blk.part.includes('PHẦN III'))) {
+    if (shortAnsValue || (mcqOptions.length === 0 && blk.part.includes('PHẦN III'))) {
       slides.push({
         lesson: 1,
         lessonTitle: cleanTitle,
@@ -496,7 +557,9 @@ function parseSmartMathContentToSlides(lessonTitle, rawText) {
     }
 
     // 4. DẠNG TRẮC NGHIỆM 4 PHƯƠNG ÁN (PHẦN I)
-    // Không tạo nội dung giả và không tự chọn A nếu Word thiếu dữ liệu.
+    while (mcqOptions.length < 4) {
+      mcqOptions.push(`Phương án ${['A', 'B', 'C', 'D'][mcqOptions.length]}`);
+    }
     slides.push({
       lesson: 1,
       lessonTitle: cleanTitle,
@@ -505,9 +568,8 @@ function parseSmartMathContentToSlides(lessonTitle, rawText) {
       type: 'mcq',
       label: qLabel,
       prompt: fullPrompt,
-      options: Array.from({ length: 4 }, (_,i) => mcqOptions[i] || ''),
+      options: mcqOptions.slice(0, 4),
       correctIndex: detectedCorrectIdx,
-      parseWarning: duplicateOptionLabel ? 'Trùng nhãn phương án A/B/C/D trong Word' : '',
       solution: fullSolution
     });
   });
@@ -1440,7 +1502,7 @@ function parseAzotaOrTexToQuestions(rawInput) {
         const parts = block.split(/\\(?:choice|motcot|haicot|boncot)(?:\[[^\]]*\])?/i);
         const qPrompt = cleanLatexToHtmlMath(parts[0]);
         const rawOpts = extractLatexBraceArgs(parts[1] || '').slice(0, 4);
-        let correctIndex = null;
+        let correctIndex = 0;
         const options = rawOpts.map((opt, idx) => {
           if (/\\True\b/i.test(opt)) correctIndex = idx;
           return cleanLatexToHtmlMath(opt.replace(/\\True\b/gi, '').trim());
@@ -1488,7 +1550,7 @@ function parseAzotaOrTexToQuestions(rawInput) {
         type: 'mcq',
         question: promptWithFig,
         options: s.options,
-        correct: s.correctIndex,
+        correct: s.correctIndex || 0,
         solution: s.solution
       };
     });
@@ -1497,10 +1559,6 @@ function parseAzotaOrTexToQuestions(rawInput) {
 // 6. Component hiển thị nội dung Toán học chuẩn KaTeX + HTML (Bảng biến thiên, SVG, Ảnh)
 function MathHtmlBox({ content, className = '' }) {
   const boxRef = React.useRef(null);
-  const safeHtml = React.useMemo(() => DOMPurify.sanitize(String(content || ''), {
-    USE_PROFILES: { html: true, svg: true, svgFilters: true, mathMl: true },
-    ADD_ATTR: ['class', 'viewBox'],
-  }), [content]);
 
   useEffect(() => {
     if (boxRef.current && window.renderMathInElement) {
@@ -1521,227 +1579,17 @@ function MathHtmlBox({ content, className = '' }) {
   return (
     <div
       ref={boxRef}
-      className={`vy-math-content ${className}`}
-      dangerouslySetInnerHTML={{ __html: safeHtml }}
+      className={className}
+      dangerouslySetInnerHTML={{ __html: content || '' }}
     />
   );
 }
 
-// Phiên bản đề cố định theo mã HS; KHÔNG thay đổi câu/đáp án gốc trên Drive.
-// Chỉ trộn trong từng phần (I, II, III), có thể đảo ABCD; giữ nội dung HTML/LaTeX nguyên vẹn.
-function vyQuizHash(text) {
-  let h = 2166136261;
-  for (const c of String(text)) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); }
-  return h >>> 0;
-}
-function vyQuizShuffle(arr, seed) {
-  const out = [...arr]; let state = seed >>> 0;
-  for (let i = out.length - 1; i > 0; i--) {
-    state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
-    const j = state % (i + 1); [out[i], out[j]] = [out[j], out[i]];
-  }
-  return out;
-}
-function vyMakeStudentVariant(original, settings, studentCode) {
-  const count = Math.max(1, Math.min(30, Number(settings?.variantCount) || 1));
-  if (!settings?.mix || count === 1) return { questions: original, examCode: 'GỐC' };
-  const variantIndex = vyQuizHash(`${settings.seed || 2026}:${studentCode || 'TEACHER'}`) % count;
-  const code = String((Number(settings.startCode) || 101) + variantIndex).padStart(3, '0');
-  const groups = ['mcq', 'tf', 'short'];
-  const questions = groups.flatMap(type => {
-    const group = original.filter(q => (q.type || 'mcq') === type);
-    const reordered = vyQuizShuffle(group, vyQuizHash(`${settings.seed}:${code}:${type}:order`));
-    return reordered.map(q => {
-      if (type !== 'mcq' || !settings.shuffleOptions) return { ...q };
-      const options = q.options || [];
-      const positions = vyQuizShuffle(options.map((_, i) => i), vyQuizHash(`${settings.seed}:${code}:${q.id}:${q.question}:abcd`));
-      return { ...q, options: positions.map(i => options[i]), correct: positions.indexOf(Number(q.correct)) };
-    });
-  });
-  return { questions, examCode: code };
-}
-// Mỗi mã đề được tạo trước, đáp án CHỈ lưu trong Supabase kín.
-function vyCreateSecureVariants(questions, settings) {
-  const count = settings.mix ? Math.max(1, Math.min(30, Number(settings.variantCount) || 1)) : 1;
-  return Array.from({length: count}, (_, ix) => {
-    const code = settings.mix ? String(101 + ix).padStart(3, '0') : 'GỐC';
-    const arranged = ['mcq','tf','short'].flatMap(type => {
-      const group = questions.filter(q => (q.type || 'mcq') === type);
-      const reordered = settings.mix ? vyQuizShuffle(group, vyQuizHash(`${settings.seed}:${code}:${type}:order`)) : group;
-      return reordered.map(q => {
-        if (type !== 'mcq' || !settings.mix || !settings.shuffleOptions) return {...q};
-        const positions = vyQuizShuffle(q.options.map((_,i)=>i), vyQuizHash(`${settings.seed}:${code}:${q.id}:${q.question}:abcd`));
-        return {...q, options:positions.map(i=>q.options[i]), correct:positions.indexOf(Number(q.correct))};
-      });
-    });
-    return {code, questions:arranged};
-  });
-}
-function vyHideAnswers(questions) {
-  // Chỉ sao chép các trường được phép. Không chép nguyên đối tượng nguồn,
-  // vì parser/AI có thể thêm các trường bí mật như answerSource, solution,...
-  return questions.map(q => {
-    const publicQ = { id: q.id, type: q.type || 'mcq', question: String(q.question || '') };
-    if (publicQ.type === 'mcq') publicQ.options = (q.options || []).map(o => String(o ?? ''));
-    if (publicQ.type === 'tf') publicQ.statements = (q.statements || []).map(st => ({
-      label: String(st.label || ''), text: String(st.text || '')
-    }));
-    return publicQ;
-  });
-}
-
-// EXAM DRIVE LITE v1: một ngân hàng câu hỏi mã hóa, KHÔNG chứa đáp án.
-// Chỉ số đáp án rất nhỏ được giữ trong exam_papers (RLS + chấm ở SQL).
-function vyCompactSecureVariants(variants) {
-  return variants.map(v => ({ code: v.code, questions: v.questions.map(q => {
-    if (q.type === 'tf') return {type:'tf', statements:(q.statements || []).map(st => ({isTrue:st.isTrue === true}))};
-    if (q.type === 'short') return {type:'short',shortAnswer:String(q.shortAnswer ?? '')};
-    return {type:'mcq',correct:Number(q.correct)};
-  }) }));
-}
-function vyBytesToBase64(bytes) {
-  let binary = '';
-  for (let i=0;i<bytes.length;i+=16384) binary += String.fromCharCode(...bytes.subarray(i,i+16384));
-  return btoa(binary);
-}
-function vyBase64ToBytes(value) {
-  const binary=atob(String(value||''));const bytes=new Uint8Array(binary.length);
-  for(let i=0;i<binary.length;i++) bytes[i]=binary.charCodeAt(i);
-  return bytes;
-}
-async function vyEncryptExamBank(questions, settings, legacyVariants = null) {
-  if (!globalThis.crypto?.subtle) throw new Error('Trình duyệt chưa hỗ trợ mã hóa an toàn. Hãy dùng Chrome qua HTTPS.');
-  const bank=legacyVariants ? {version:4,variants:legacyVariants.map(v=>({code:v.code,questions:vyHideAnswers(v.questions)}))} : {version:4,questions:vyHideAnswers(questions),settings};
-  let bytes=new TextEncoder().encode(JSON.stringify(bank));
-  let compression='none';
-  if (typeof CompressionStream !== 'undefined') {
-    const stream=new Blob([bytes]).stream().pipeThrough(new CompressionStream('gzip'));
-    bytes=new Uint8Array(await new Response(stream).arrayBuffer());compression='gzip';
-  }
-  const key=await crypto.subtle.generateKey({name:'AES-GCM',length:256},true,['encrypt','decrypt']);
-  const iv=crypto.getRandomValues(new Uint8Array(12));
-  const cipher=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},key,bytes));
-  const keyRaw=new Uint8Array(await crypto.subtle.exportKey('raw',key));
-  // Ghi chú/lời giải của giáo viên được mã hóa bằng khóa KHÁC;
-  // khóa này không bao giờ trả về từ exam_begin cho học sinh.
-  const teacherNotes=legacyVariants
-    ? {variants:legacyVariants.map(v=>({code:v.code,notes:v.questions.map(q=>({
-        solution:q.solution||'',parseWarning:q.parseWarning||''}))}))}
-    : {notes:questions.map(q=>({id:q.id,type:q.type,
-        solution:q.solution||'',parseWarning:q.parseWarning||''}))};
-  const noteKey=await crypto.subtle.generateKey({name:'AES-GCM',length:256},true,['encrypt','decrypt']);
-  const noteIv=crypto.getRandomValues(new Uint8Array(12));
-  const noteBytes=new TextEncoder().encode(JSON.stringify(teacherNotes));
-  const noteCipher=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv:noteIv},noteKey,noteBytes));
-  const noteKeyRaw=new Uint8Array(await crypto.subtle.exportKey('raw',noteKey));
-  return {key:vyBytesToBase64(keyRaw),teacherKey:vyBytesToBase64(noteKeyRaw),content:JSON.stringify({
-    version:4,format:'vy-secure-aesgcm-2026',questions:[],compression,
-    iv:vyBytesToBase64(iv),ciphertext:vyBytesToBase64(cipher),
-    teacherIv:vyBytesToBase64(noteIv),teacherCiphertext:vyBytesToBase64(noteCipher)
-  })};
-}
-async function vyDecryptExamBank(content, keyBase64) {
-  if(!globalThis.crypto?.subtle) throw new Error('Trình duyệt không hỗ trợ giải mã an toàn.');
-  const envelope=JSON.parse(content);
-  if(envelope?.format!=='vy-secure-aesgcm-2026'||envelope.version!==4)
-    throw new Error('Định dạng đề mã hóa không hợp lệ.');
-  const rawKey=vyBase64ToBytes(keyBase64);
-  if(rawKey.byteLength!==32) throw new Error('Khóa mở đề không hợp lệ.');
-  const key=await crypto.subtle.importKey('raw',rawKey,'AES-GCM',false,['decrypt']);
-  let bytes=new Uint8Array(await crypto.subtle.decrypt(
-    {name:'AES-GCM',iv:vyBase64ToBytes(envelope.iv)},key,vyBase64ToBytes(envelope.ciphertext)));
-  if(envelope.compression==='gzip') {
-    if(typeof DecompressionStream==='undefined') throw new Error('Hãy dùng Chrome mới để giải nén đề.');
-    bytes=new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
-  } else if(envelope.compression!=='none') throw new Error('Cách nén đề không được hỗ trợ.');
-  const bank=JSON.parse(new TextDecoder().decode(bytes));
-  if(!(Array.isArray(bank?.questions) && bank.questions.length) &&
-     !(Array.isArray(bank?.variants) && bank.variants.length))
-    throw new Error('Ngân hàng đề Drive không chứa câu hỏi hợp lệ.');
-  return bank;
-}
-// Chỉ giáo viên có quyền đọc teacher_key trong exam_papers mới mở được lời giải.
-async function vyDecryptTeacherNotes(content, teacherKey) {
-  if(!teacherKey)return null;
-  const envelope=JSON.parse(content);
-  if(!envelope.teacherCiphertext)return null;
-  const raw=vyBase64ToBytes(teacherKey);
-  if(raw.length!==32)throw new Error('Khóa lời giải giáo viên không hợp lệ.');
-  const key=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['decrypt']);
-  const bytes=new Uint8Array(await crypto.subtle.decrypt(
-    {name:'AES-GCM',iv:vyBase64ToBytes(envelope.teacherIv)},key,
-    vyBase64ToBytes(envelope.teacherCiphertext)));
-  return JSON.parse(new TextDecoder().decode(bytes));
-}
-function vyAttachTeacherNotes(questions, notesBank, examCode) {
-  if(!notesBank)return questions;
-  if(Array.isArray(notesBank.variants)){
-    const found=notesBank.variants.find(v=>v.code===examCode);
-    return questions.map((q,i)=>({...q,...(found?.notes?.[i]||{})}));
-  }
-  const lookup=new Map((notesBank.notes||[]).map(n=>[`${n.type}:${n.id}`,n]));
-  return questions.map(q=>({...q,...(lookup.get(`${q.type}:${q.id}`)||{})}));
-}
-
-// Trộn lại phần HIỂN THỊ đúng cùng thuật toán với vyCreateSecureVariants.
-// Không bao giờ gắn đáp án vào dữ liệu cho học sinh.
-function vyArrangeRedactedVariant(publicQuestions, settings, examCode) {
-  return ['mcq','tf','short'].flatMap(type => {
-    const group=publicQuestions.filter(q=>(q.type||'mcq')===type);
-    const ordered=settings?.mix ? vyQuizShuffle(group,vyQuizHash(`${settings.seed}:${examCode}:${type}:order`)) : group;
-    return ordered.map(q => {
-      if(type!=='mcq'||!settings?.mix||!settings?.shuffleOptions)return {...q};
-      const positions=vyQuizShuffle(q.options.map((_,i)=>i),vyQuizHash(`${settings.seed}:${examCode}:${q.id}:${q.question}:abcd`));
-      return {...q,options:positions.map(i=>q.options[i])};
-    });
-  });
-}
-// Hỗ trợ cả đề mới (một ngân hàng gốc) và đề cũ vừa được chuyển đổi
-// (các mã đề đã trộn sẵn). Không có đáp án trong file Drive.
-function vyChooseEncryptedQuestions(bank, examCode) {
-  if (Array.isArray(bank.variants)) {
-    const found=bank.variants.find(v=>v.code===examCode);
-    if(!found)throw new Error('Không có mã đề phù hợp trong file Drive.');
-    return found.questions;
-  }
-  return vyArrangeRedactedVariant(bank.questions,bank.settings,examCode);
-}
-
-// Chỉ dành cho GIÁO VIÊN: ghép đáp án từ Supabase vào hình thức đề đã giải mã.
-function vyRestoreTeacherAnswers(publicQuestions, compactQuestions) {
-  if(publicQuestions.length !== compactQuestions.length) throw new Error('Số câu trên Drive và Supabase không khớp.');
-  return publicQuestions.map((q,i)=>{
-    const key=compactQuestions[i];
-    if(q.type!==key?.type)throw new Error('Loại câu giữa Drive và Supabase không khớp.');
-    if(q.type==='tf')return {...q,statements:(q.statements||[]).map((st,j)=>({...st,isTrue:key.statements?.[j]?.isTrue===true}))};
-    if(q.type==='short')return {...q,shortAnswer:key.shortAnswer};
-    return {...q,correct:key.correct};
-  });
-}
-
-function vyCheckQuizQuestions(questions, importWarnings = []) {
-  const issues = [...importWarnings];
-  if (!questions.length) issues.push('Không nhận diện được câu hỏi nào.');
-  questions.forEach((q, i) => {
-    const label = `Câu ${i + 1}`;
-    if (!String(q.question || '').trim()) issues.push(`${label}: thiếu nội dung câu hỏi`);
-    if (q.parseWarning) issues.push(`${label}: ${q.parseWarning}`);
-    if (q.type === 'mcq') {
-      if ((q.options || []).length !== 4 || q.options.some(o => !String(o).trim())) issues.push(`${label}: chưa đủ 4 phương án`);
-      if (q.correct === null || q.correct === undefined || !Number.isInteger(Number(q.correct)) || Number(q.correct) < 0 || Number(q.correct) > 3) issues.push(`${label}: đáp án ABCD không hợp lệ`);
-    } else if (q.type === 'tf') {
-      if ((q.statements || []).length !== 4) issues.push(`${label}: cần đủ 4 ý Đ/S`);
-      if ((q.statements || []).some(s=>!s?.text?.trim() || typeof s.isTrue !== 'boolean')) issues.push(`${label}: thiếu nội dung hoặc đáp án Đ/S chưa được xác định`);
-    } else if (q.type === 'short' && !String(q.shortAnswer ?? '').trim()) issues.push(`${label}: thiếu đáp án trả lời ngắn`);
-    if (/\\(?:tkz|begin\{tikzpicture\}|includegraphics)/i.test(String(q.question || '') + ' ' + (q.options || []).join(' ')))
-      issues.push(`${label}: còn mã TikZ/đồ thị chưa được kết xuất; cần kiểm tra hình trước khi giao`);
-    if (/\[CHUA_DOC_(?:HINH|CONG_THUC)\]/.test(JSON.stringify(q))) issues.push(`${label}: có hình/công thức không đọc được từ Word`);
-  });
-  return issues;
-}
-
-function CoreApp() {
+export default function App() {
   const [activeTab, setActiveTab] = useState('lessons');
+  const [studioCreateOpen, setStudioCreateOpen] = useState(false);
+  const [studioSearch, setStudioSearch] = useState('');
+  const [studioSidebarOpen, setStudioSidebarOpen] = useState(false);
   const [selectedGrade, setSelectedGrade] = useState(10);
   // Phân hệ đang chọn: 'school' (Lớp Trường) hoặc 'home' (Lớp Nhà)
   const [selectedCategory, setSelectedCategory] = useState('home');
@@ -1823,106 +1671,18 @@ Lời giải: Hai vectơ bằng nhau có chung điểm đầu A thì điểm cu�
   const [submittedScore, setSubmittedScore] = useState(null);
   const [submissionsList, setSubmissionsList] = useState([]);
   const [rawQuizText, setRawQuizText] = useState('');
-  const [quizImportWarnings, setQuizImportWarnings] = useState([]);
-  const [wordQuizQuestions, setWordQuizQuestions] = useState(null); // DOCX OOXML đã nhận diện, có thể sửa từng câu.
-  const [wordQuizNotes, setWordQuizNotes] = useState([]);
-  const [wordQuizReport, setWordQuizReport] = useState(null);
-  const [wordPreviewIndex, setWordPreviewIndex] = useState(0);
-  const [quizMixEnabled, setQuizMixEnabled] = useState(true);
-  const [quizVariantCount, setQuizVariantCount] = useState(4);
-  const [quizShuffleOptions, setQuizShuffleOptions] = useState(true);
-  const [quizConfirmed, setQuizConfirmed] = useState(false);
-  // Quy ước đáp án Đ/S của đề Azota: gạch chân nhãn = Đúng, không gạch chân = Sai.
-  const [tfUnderlineIsTrue, setTfUnderlineIsTrue] = useState(true);
-  const [quizExamCode, setQuizExamCode] = useState('');
-  const [quizBusy, setQuizBusy] = useState(false);
-  const [quizFolderNotice, setQuizFolderNotice] = useState('');
-  const [assignedClasses, setAssignedClasses] = useState([]);  
-  const [mrvyClasses, setMrvyClasses] = useState([]);
-  const [mrvyClassError, setMrvyClassError] = useState('');
-  const [maxExamAttempts, setMaxExamAttempts] = useState(1);  
-  const [examDuration, setExamDuration] = useState(80);
-  const [examSession, setExamSession] = useState(null);
-  const [monitorExercise, setMonitorExercise] = useState(null);
-  const [statsExercise, setStatsExercise] = useState(null);
-  const [securityNotice, setSecurityNotice] = useState('');
-
-  // Chỉ đồng bộ TÊN LỚP MRVY, không sao chép danh sách học sinh.
-  useEffect(() => {
-    if (!isTeacher || uploadCategory !== 'home') {
-      setMrvyClasses([]);
-      setMrvyClassError('');
-      return;
-    }
-    let live = true;
-    (async () => {
-      try {
-        const { data, error } = await supabase.auth.getSession();
-        if (error || !data?.session?.access_token) throw new Error('Phiên giáo viên đã hết hạn.');
-        const api = (import.meta.env.VITE_VZOTA_API_URL || 'https://vzota-api.onrender.com').replace(/\/$/, '');
-        const res = await fetch(`${api}/api/mrvy/classes`, {
-          headers: { Authorization: `Bearer ${data.session.access_token}` }
-        });
-        const body = await res.json().catch(() => ({}));
-        if (!res.ok) throw new Error(body.detail || 'Không lấy được danh sách lớp từ MRVY.');
-        const names = [...new Set((Array.isArray(body.classes) ? body.classes : [])
-          .filter(c => Number(c.grade) === Number(selectedGrade))
-          .map(c => String(c.class_name || '').replace(/\s+/g, '').toUpperCase())
-          .filter(Boolean))].sort().slice(0, 3);
-        if (live) {
-          setMrvyClasses(names);
-          setMrvyClassError(names.length ? '' : 'MRVY chưa có lớp ở khối này.');
-        }
-      } catch (err) {
-        if (live) {
-          setMrvyClasses([]);
-          setMrvyClassError(err.message);
-        }
-      }
-    })();
-    return () => { live = false; };
-  }, [isTeacher, uploadCategory, selectedGrade]);
-
-
-  // Tự lưu đáp án; khi có mạng lại sẽ thử gửi lại bộ trả lời gần nhất.
-  useEffect(() => {
-    if (!examSession?.token || submittedScore || isTeacher) return;
-    const save = async () => {
-      const {error} = await supabase.rpc('exam_save_answers',{
-        p_token:examSession.token,p_answers:userAnswers
-      });
-      if(error) setSecurityNotice('Cảnh báo: câu trả lời mới nhất chưa lưu được lên máy chủ. Kiểm tra kết nối mạng.');
-      else setSecurityNotice(prev=>prev.startsWith('Cảnh báo: câu trả lời')?'':prev);
-    };
-    const timer = setTimeout(save,700);
-    window.addEventListener('online',save);
-    return ()=>{clearTimeout(timer);window.removeEventListener('online',save);};
-  },[examSession,userAnswers,submittedScore,isTeacher]);
 
   // Kiểm tra phiên Giáo viên
   useEffect(() => {
-    let mounted = true;
-    let requestId = 0;
-    const verifyTeacher = async session => {
-      const id = ++requestId;
-      if (!session) {
-        if (mounted && id === requestId) setIsTeacher(false);
-        return;
-      }
-      const { data, error } = await supabase.rpc('exam_is_admin');
-      if (mounted && id === requestId) setIsTeacher(!error && data === true);
-    };
-    supabase.auth.getSession().then(({ data }) => verifyTeacher(data?.session))
-      .catch(() => { if (mounted) setIsTeacher(false); });
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-      setIsTeacher(false);
-      // Tách khỏi callback Auth tránh khóa phiên Supabase khi gọi RPC.
-      setTimeout(() => { if (mounted) verifyTeacher(session); }, 0);
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      setIsTeacher(!!session);
     });
-    return () => { mounted = false; requestId++; subscription.unsubscribe(); };
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      setIsTeacher(!!session);
+    });
+    return () => subscription.unsubscribe();
   }, []);
 
-  
   // Nếu là Học sinh đăng nhập: Khóa chặt Khối và Phân hệ (Trường/Nhà) theo tài khoản học sinh đó
   const effectiveGrade = isTeacher ? selectedGrade : (currentStudent?.grade || 10);
   const effectiveCategory = isTeacher ? selectedCategory : (currentStudent?.category || 'home');
@@ -1975,23 +1735,7 @@ Lời giải: Hai vectơ bằng nhau có chung điểm đầu A thì điểm cu�
       .eq('grade', effectiveGrade)
       .eq('category', effectiveCategory)
       .order('created_at', { ascending: false });
-    if (isTeacher) {
-      const {data:papers} = await supabase.from('exam_papers').select('exercise_id,assigned_classes,duration_minutes,encrypted_drive_file_id');
-      const metas = Object.fromEntries((papers||[]).map(p=>[p.exercise_id,p]));
-      setExercises((exData||[]).map(ex=>({...ex,...(metas[String(ex.id)]||{})})));
-    } else {
-      let allowedIds = [];
-      try {
-        if (currentStudent?.student_code && currentStudent?.password) {
-          const response = await supabase.rpc('exam_list_for_student', {
-            p_code: currentStudent.student_code, p_password: currentStudent.password
-          });
-          if (!response.error) allowedIds = response.data || [];
-        }
-      } catch (err) { console.warn('Không tải được phân lớp đề kiểm tra:',err); }
-      setExercises((exData || []).filter(e => e.is_active &&
-        (!e.secure_exam || allowedIds.includes(String(e.id)))));
-    }
+    setExercises(isTeacher ? (exData || []) : (exData || []).filter(e => e.is_active));
 
     // 4. Tải Thông tin GV
     const { data: infoData } = await supabase
@@ -2428,11 +2172,11 @@ Lời giải: Hai vectơ bằng nhau có chung điểm đầu A thì điểm cu�
   const [isLoadingDriveFile, setIsLoadingDriveFile] = useState(false);
 
   // 1. Tạo file mới trên Google Drive
-  const uploadToGoogleDrive = async (fileName, content, mimeType = 'text/html', isBase64 = false, action = 'create') => {
+  const uploadToGoogleDrive = async (fileName, content, mimeType = 'text/html', isBase64 = false) => {
     const res = await fetch(GAS_DRIVE_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify({ action, fileName, content, mimeType, isBase64 })
+      body: JSON.stringify({ action: 'create', fileName, content, mimeType, isBase64 })
     });
     const data = await res.json();
     if (!data.success) throw new Error(data.error || 'Lỗi lưu file lên Google Drive');
@@ -2700,24 +2444,16 @@ Lời giải: Hai vectơ bằng nhau có chung điểm đầu A thì điểm cu�
   };
 
   const handleDeleteItemSyncDrive = async (table, item) => {
-    if (table==='exercises' && item.secure_exam) {
-      if (!window.confirm(`XÓA VĨNH VIỄN bài "${item.title}"? Sẽ xóa cả BÀI LÀM, ĐIỂM và NHẬT KÝ của bài này trong Supabase. Không thể hoàn tác.`)) return;
-      if (!window.confirm('Xác nhận lần cuối: Bạn đã xuất bảng điểm hoặc không còn cần các điểm này?')) return;
-      try {
-        const {error}=await supabase.rpc('exam_delete_archive',{p_exercise_id:String(item.id)});
-        if(error)throw error;
-        await fetchData();
-        alert('Đã xóa dữ liệu đề và điểm trong Supabase. File đề mã hóa trên Drive không tự xóa để tránh lỗ hổng quyền; bạn có thể xóa thủ công trong thư mục “Đề kiểm tra”.');
-      } catch(err){alert('Không xóa được đề trên Supabase: '+err.message);}
-      return;
-    }
     if (!window.confirm(`Xóa "${item.title}" trên Web VÀ xóa luôn file trên Google Drive?`)) return;
     try {
-      if (item.drive_file_id) await deleteFileOnGoogleDrive(item.drive_file_id);
-      const {error}=await supabase.from(table).delete().eq('id', item.id);
-      if(error)throw error;
-      await fetchData();
-    } catch (err) {alert('Lỗi xóa bài học/tài liệu: ' + err.message);}
+      if (item.drive_file_id) {
+        await deleteFileOnGoogleDrive(item.drive_file_id);
+      }
+      await supabase.from(table).delete().eq('id', item.id);
+      fetchData();
+    } catch (err) {
+      alert('Lỗi khi xóa file trên Google Drive: ' + err.message);
+    }
   };
   
   // ================= AI VISION: CHUYỂN TỪ ẢNH & PDF SANG LATEX + HÌNH VẼ SVG =================
@@ -3145,33 +2881,118 @@ Hãy đọc chính xác nội dung Toán học trong ảnh và xuất ra định
     }
 
     const fileNameLower = file.name.toLowerCase();
-    setWordQuizQuestions(null);setWordQuizNotes([]);setWordQuizReport(null);
-    setQuizImportWarnings([]); setQuizConfirmed(false);setQuizBusy(true);
     try {
       // 1. Nếu là file LaTeX (.tex) hoặc .txt
       if (fileNameLower.endsWith('.tex') || fileNameLower.endsWith('.txt')) {
         const text = await file.text();
-        setWordQuizQuestions(null);setWordQuizNotes([]);setWordQuizReport(null);
         setRawQuizText(text);
         return;
       }
 
-      // 2. Word DOCX: đọc cấu trúc OOXML, không gom từng đoạn thành văn bản trơn.
+      // 2. Nếu là file Word (.docx) chuẩn Azota
       if (fileNameLower.endsWith('.docx')) {
-        if (!window.JSZip) throw new Error('JSZip chưa sẵn sàng; hãy tải lại trang.');
-        const parsed = await parseAzotaWordFile(await file.arrayBuffer(), window.JSZip, decodeMathTypeFromWordBinary, {tfUnderlineIsTrue});
-        setWordQuizQuestions(parsed.questions);
-        setWordQuizNotes(parsed.notes);
-        setWordQuizReport({fileName:file.name, summary:parsed.summary, mediaStats:parsed.mediaStats, paragraphs:parsed.paragraphs});
-        setWordPreviewIndex(0);
-        setQuizImportWarnings(parsed.errors);
-        setRawQuizText(`Đã nạp Word: ${file.name}. Dùng công cụ duyệt từng câu phía dưới để chỉnh sửa; KHÔNG sửa khung văn bản này khi đang dùng Word.`);
-      }
+        if (!window.JSZip) {
+          return alert('Thư viện đọc Word đang khởi tạo, vui lòng bấm chọn lại sau 1 giây!');
+        }
+        const arrayBuffer = await file.arrayBuffer();
+        const zip = await window.JSZip.loadAsync(arrayBuffer);
+        const docXmlStr = await zip.file('word/document.xml')?.async('string');
+        const relsXmlStr = await zip.file('word/_rels/document.xml.rels')?.async('string');
 
+        if (!docXmlStr) return alert('Không đọc được cấu trúc file Word này!');
+
+        const parser = new DOMParser();
+        const xmlDoc = parser.parseFromString(docXmlStr, 'application/xml');
+
+        // Bóc tách toàn bộ Ảnh (PNG/JPG) VÀ Công thức MathType (WMF/EMF) trực tiếp trong trình duyệt
+        const mediaMap = {};
+        if (relsXmlStr) {
+          const relsDoc = parser.parseFromString(relsXmlStr, 'application/xml');
+          const relNodes = Array.from(relsDoc.getElementsByTagName('Relationship'));
+          for (const rel of relNodes) {
+            const rId = rel.getAttribute('Id');
+            const target = rel.getAttribute('Target') || '';
+            const cleanPath = target.startsWith('/') ? target.slice(1) : `word/${target.replace(/^(\.\.\/)+/, '')}`;
+            const zipEntry = zip.file(cleanPath);
+            if (!zipEntry) continue;
+
+            if (/\.(png|jpe?g|gif|webp)$/i.test(target)) {
+              const b64 = await zipEntry.async('base64');
+              const ext = target.split('.').pop().toLowerCase();
+              const mime = ext === 'png' ? 'image/png' : 'image/jpeg';
+              mediaMap[rId] = { type: 'image', html: `<img src="data:${mime};base64,${b64}" class="max-h-[220px] w-auto inline-block align-middle my-1 rounded" />` };
+            } else if (/\.(wmf|emf)$/i.test(target)) {
+              const wmfBytes = await zipEntry.async('uint8array');
+              const decodedMath = decodeMathTypeFromWordBinary(wmfBytes, null);
+              if (decodedMath) {
+                mediaMap[rId] = { type: 'math', html: ` ${decodedMath} ` };
+              }
+            }
+          }
+        }
+
+        // Duyệt từng đoạn văn <w:p> trong Word
+        const paragraphs = Array.from(xmlDoc.getElementsByTagName('w:p'));
+        const extractedLines = [];
+        let autoQuestionCounter = 1;
+
+        for (const p of paragraphs) {
+          const hasNumPr = p.getElementsByTagName('w:numPr').length > 0;
+          let pText = '';
+
+          const walkNodes = (node) => {
+            if (node.nodeName === 'w:r') {
+              const rPr = node.getElementsByTagName('w:rPr')[0];
+              const isUnderlined = rPr && rPr.getElementsByTagName('w:u').length > 0 && rPr.getElementsByTagName('w:u')[0].getAttribute('w:val') !== 'none';
+              const colorVal = rPr?.getElementsByTagName('w:color')[0]?.getAttribute('w:val') || '';
+              const isRed = /^(FF0000|C00000|EE0000|DC2626|EF4444)$/i.test(colorVal);
+
+              let runStr = '';
+              const tNodes = Array.from(node.getElementsByTagName('w:t'));
+              tNodes.forEach((t) => { runStr += t.textContent || ''; });
+
+              if ((isUnderlined || isRed) && /^\s*([A-D][\.\)]|[a-d]\))/.test(runStr)) {
+                runStr = '*' + runStr.trimStart();
+              }
+
+              const blips = Array.from(node.getElementsByTagName('a:blip'));
+              const vImagedata = Array.from(node.getElementsByTagName('v:imagedata'));
+              [...blips, ...vImagedata].forEach((imgNode) => {
+                const rId = imgNode.getAttribute('r:embed') || imgNode.getAttribute('r:id');
+                if (rId && mediaMap[rId]) {
+                  runStr += mediaMap[rId].html;
+                }
+              });
+
+              pText += runStr;
+            } else if (node.nodeName === 'm:oMath' || node.nodeName === 'm:oMathPara') {
+              const mathTexts = Array.from(node.getElementsByTagName('m:t')).map((m) => m.textContent).join('');
+              if (mathTexts) pText += ` $${mathTexts}$ `;
+            } else if (node.childNodes && node.childNodes.length > 0) {
+              Array.from(node.childNodes).forEach(walkNodes);
+            }
+          };
+
+          walkNodes(p);
+          let cleanLine = pText.replace(/[ \t]+/g, ' ').trim();
+          if (!cleanLine) continue;
+
+          // Tự động khôi phục chữ "Câu 1.", "Câu 2." nếu file Word dùng đánh số tự động (Numbering)
+          if (
+         hasNumPr &&
+         !/^(Câu\s+\d+|Phần\s+[\dIVX]+|[IVX]+\.\s*Trắc\s*nghiệm|\*?[A-D][\.\)]|\*?[a-d]\)|Lời\s*giải|HD|Đáp\s*án|Bảng\s*đáp\s*án)/i.test(cleanLine)
+       ) {
+         cleanLine = `Câu ${autoQuestionCounter++}. ${cleanLine}`;
+       }
+
+          extractedLines.push(cleanLine);
+        }
+
+        setRawQuizText(extractedLines.join('\n'));
+      }
     } catch (err) {
       alert('Lỗi đọc file đề thi: ' + err.message);
     } finally {
-      setQuizBusy(false);
       e.target.value = '';
     }
   };
@@ -3224,7 +3045,6 @@ Hãy đọc chính xác nội dung Toán học trong ảnh và xuất ra định
       const data = await res.json();
       const resultText = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
       const cleaned = resultText.replace(/^```[a-z]*\n?/gim, '').replace(/```$/gm, '').trim();
-      setWordQuizQuestions(null);setWordQuizNotes([]);setWordQuizReport(null);
       setRawQuizText((prev) => (prev ? prev + '\n\n' + cleaned : cleaned));
     } catch (err) {
       alert('Lỗi AI đọc đề: ' + err.message);
@@ -3234,259 +3054,58 @@ Hãy đọc chính xác nội dung Toán học trong ảnh và xuất ra định
     }
   };
 
-  const cleanupOldExamEvents = async () => {
-    if (!isTeacher || !window.confirm('Xóa nhật ký giám sát cũ hơn 60 ngày của các bài đã nộp? Không xóa điểm hoặc đề.')) return;
-    try {
-      const {data,error}=await supabase.rpc('exam_cleanup_events',{p_days:60});
-      if(error)throw error;
-      setQuizFolderNotice(`Đã dọn ${data||0} sự kiện giám sát cũ. Điểm và đề giữ nguyên.`);
-    } catch(e){setQuizFolderNotice('Lỗi dọn nhật ký cũ: '+e.message);}
-  };
-
-  const moveExistingExercisesToFolder = async () => {
-    if (!isTeacher || !exercises.length) return;
-    if (!window.confirm(`Chuyển ${exercises.length} file đề hiện có vào thư mục “Đề kiểm tra” trên Drive? Không thay đổi ID file hoặc điểm đã lưu.`)) return;
-    setQuizBusy(true); setQuizFolderNotice('Đang chuyển file đề cũ...');
-    let moved=0, failed=[];
-    for (const ex of exercises) {
-      if (!ex.drive_file_id) continue;
-      try {
-        const res=await fetch(GAS_DRIVE_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'move_exercise',fileId:ex.drive_file_id})});
-        const data=await res.json(); if(!data.success) throw new Error(data.error || 'Không chuyển được');
-        moved++;
-      } catch(err){failed.push(`${ex.title}: ${err.message}`);}
-    }
-    setQuizFolderNotice(`Đã chuyển/kiểm tra ${moved} file. ${failed.length ? 'Lỗi: ' + failed.slice(0,3).join('; ') : 'Dữ liệu Supabase không thay đổi.'}`);
-    setQuizBusy(false);
-  };
-
-  const updateWordQuiz = (index, update) => {
-    setWordQuizQuestions(old => !old ? old : old.map((q,i)=>{
-      if (i!==index) return q;
-      const result=update(q);
-      // Giữ cảnh báo cấu trúc tới khi giáo viên chủ động xác nhận đã sửa.
-      return result;
-    }));
-    setQuizConfirmed(false);
-  };
-  const importQuestions = wordQuizQuestions || parseAzotaOrTexToQuestions(rawQuizText);
-  const auditIssues = vyCheckQuizQuestions(importQuestions, quizImportWarnings);
-  const updateText = (i, key, value) => updateWordQuiz(i, q => ({...q,[key]:value}));
-
-
-  
-const examClassOptions = uploadCategory === 'home'
-  ? mrvyClasses.slice(0, 3)
-  : [...new Set(
-      studentsList
-        .filter(s => Number(s.grade) === Number(selectedGrade) && s.category === 'school')
-        .map(s => s.class_name?.trim())
-        .filter(Boolean)
-    )].sort().slice(0, 3);
-
-  
   const addExercise = async () => {
-    if (quizBusy) return; // Chống gửi trùng khi thao tác đang thực hiện.
-    if (!newTitle.trim() || (!wordQuizQuestions?.length && !rawQuizText.trim())) {
-      return alert('Vui lòng nhập tên đề kiểm tra và tải file .tex / .docx (hoặc dán nội dung câu hỏi)!');
+    if (!newTitle.trim() || !rawQuizText.trim()) {
+      return alert('Vui lòng nhập Tên đề kiểm tra và tải file .tex / .docx (hoặc dán nội dung câu hỏi)!');
     }
 
-    const parsedQuestions = wordQuizQuestions || parseAzotaOrTexToQuestions(rawQuizText);
-    const quizIssues = vyCheckQuizQuestions(parsedQuestions, quizImportWarnings);
-    if (quizIssues.length) return alert('Chưa thể giao đề khi còn lỗi cần kiểm tra:\n' + quizIssues.slice(0, 12).join('\n'));
-    if (!quizConfirmed) return alert('Hãy đối chiếu bản xem trước và đáp án với Word gốc rồi xác nhận trước khi giao.');
-    if (!parsedQuestions.length) return alert('Không nhận diện được câu hỏi nào.');
+    const parsedQuestions = parseAzotaOrTexToQuestions(rawQuizText);
+    if (parsedQuestions.length === 0) {
+      return alert('Không nhận diện được câu hỏi nào! Hãy kiểm tra lại định dạng Câu 1... hoặc \\begin{ex}...');
+    }
 
-    const validClasses = new Set(examClassOptions);
-    const classes = assignedClasses.filter(cls => validClasses.has(cls));
-    if (!classes.length) return alert('Hãy chọn ít nhất một lớp hợp lệ trong đúng khối và phân hệ.');
-    const settings = {mix:quizMixEnabled, variantCount:Number(quizVariantCount), shuffleOptions:quizShuffleOptions,
-      startCode:101, seed:2026};
-    const variants = vyCreateSecureVariants(parsedQuestions, settings);
-    // Mỗi mã đề chỉ lưu đáp án gọn trong Supabase; không lưu HTML/ảnh.
-    const compactVariants = vyCompactSecureVariants(variants);
-
-    let stage = 'Kiểm tra quyền giáo viên trong Supabase';
-    let newDriveId = null;
-    let newExamId = null;
-    let published = false;
-    setQuizBusy(true);
     try {
-      // Quyền teacher trong giao diện chưa đồng nghĩa quyền exam_admins của hệ thống thi.
-      // Kiểm tra trước khi ghi file để tránh tạo file Drive nếu chưa có quyền.
-      const {data:authData,error:authError} = await supabase.auth.getUser();
-      if (authError || !authData?.user?.id) {
-        throw new Error('Phiên đăng nhập Supabase không hợp lệ. Hãy đăng nhập giáo viên lại.');
-      }
-      // Dùng RPC SECURITY DEFINER do migration cung cấp; không đọc trực tiếp
-      // exam_admins vì bảng này không cấp SELECT cho client và có RLS.
-      const {data:isExamAdmin,error:adminError} = await supabase.rpc('exam_is_admin');
-      if (adminError) throw new Error('Không kiểm tra được quyền thi trong Supabase: '+adminError.message);
-      if (isExamAdmin !== true) {
-        throw new Error('Tài khoản chưa có quyền quản trị đề thi (exam_admins). Cần kiểm tra Supabase SQL Editor, không phải Google Drive.');
-      }
+      const jsonString = JSON.stringify(parsedQuestions);
+      const driveFileId = await uploadToGoogleDrive(
+        `[BAI-TAP-K${selectedGrade}] ${newTitle.trim()}.json`,
+        jsonString,
+        'application/json'
+      );
 
-      stage = 'Mã hóa và lưu một bản đề gọn lên Google Drive';
-      // Drive chỉ giữ bản đề mã hóa KHÔNG có đáp án. Không nhân nội dung theo số mã.
-      const sealedBank = await vyEncryptExamBank(parsedQuestions, settings);
-      newDriveId = await uploadToGoogleDrive(
-        `SECURE_[K${selectedGrade}] ${newTitle.trim()}.json`,
-        sealedBank.content, 'application/json', false, 'create_exercise');
-      // Chỉ tạo bản ghi Supabase nếu đọc lại và giải mã file Drive thành công.
-      stage = 'Kiểm tra file đề trên Google Drive';
-      const readBack = await fetchFromGoogleDrive(newDriveId, true);
-      if(!readBack)throw new Error('Lưu xong nhưng chưa đọc lại được file Drive. Chưa giao đề.');
-      const testBank = await vyDecryptExamBank(readBack,sealedBank.key);
-      if(testBank.questions?.length !== parsedQuestions.length)
-        throw new Error('Số câu đọc lại từ Drive không khớp.');
+      const { error } = await supabase.from('exercises').insert([{
+        title: newTitle.trim(),
+        grade: selectedGrade,
+        category: uploadCategory,
+        drive_file_id: driveFileId,
+        questions_json: [],
+        is_active: true
+      }]);
 
-      stage = 'Tạo bản ghi đề trong Supabase';
-      const {data:examRow,error:rowError} = await supabase.from('exercises').insert([{
-        title:newTitle.trim(),grade:selectedGrade,category:uploadCategory,
-        drive_file_id:newDriveId,questions_json:[],is_active:false,secure_exam:true
-      }]).select('id').single();
-      if (rowError) throw rowError;
-      newExamId = examRow.id;
+      if (error) throw error;
 
-      stage = 'Lưu mã đề, đáp án và giao lớp trong Supabase';
-      const {error:publishError} = await supabase.rpc('exam_publish_drive',{
-        p_exercise_id:String(newExamId),p_title:newTitle.trim(),p_grade:selectedGrade,
-        p_category:uploadCategory,p_classes:classes,p_variants:compactVariants,
-        p_minutes:Number(examDuration),p_drive_id:newDriveId,p_content_key:sealedBank.key,
-        p_settings:settings,p_teacher_key:sealedBank.teacherKey
-      });
-      if (publishError) throw publishError;
-      published = true;
-
-      stage = 'Kích hoạt bài kiểm tra';
-      const {error:activateError} = await supabase.from('exercises').update({is_active:true}).eq('id',newExamId);
-      if (activateError) throw activateError;
-
-      setDriveContentCache(prev => ({...prev,[newDriveId]:sealedBank.content}));
-      setNewTitle('');setRawQuizText('');setWordQuizQuestions(null);
-      setWordQuizNotes([]);setWordQuizReport(null);setQuizConfirmed(false);setQuizImportWarnings([]);
+      setDriveContentCache((prev) => ({ ...prev, [driveFileId]: jsonString }));
+      setNewTitle('');
+      setRawQuizText('');
       setSelectedCategory(uploadCategory);
-      try {await fetchData();} catch (refreshError) {
-        // Đã giao đề rồi: không thông báo giả là giao đề thất bại hoặc cho giáo viên thử tạo lại.
-        console.warn('Đã giao đề nhưng chưa làm mới được danh sách:',refreshError);
-      }
-      alert(`Đã giao đề cho ${classes.join(', ')} (${variants.length} mã đề). Đề mã hóa trên Drive; Supabase chỉ lưu đáp án gọn.`);
+      fetchData();
+      alert(`✅ Đã tạo đề "${newTitle.trim()}" (${parsedQuestions.length} câu hỏi chuẩn Azota) và lưu lên Google Drive!`);
     } catch (err) {
-      // Xóa file vừa tạo nếu chưa có bản ghi Supabase; không xóa file cũ hoặc bài có học sinh nộp.
-      let cleanupMessage='';
-      if (newDriveId && !newExamId) {
-        cleanupMessage=' Có file đề mã hóa tạm trên Drive; hãy xóa thủ công trong thư mục “Đề kiểm tra” nếu cần.';
-      }
-      const partial = newExamId
-        ? published
-          ? ' Đáp án đã được giao trong Supabase nhưng đề chưa kích hoạt; kiểm tra trước khi thao tác lại.'
-          : ' Có bản ghi Supabase chưa hoàn tất; kiểm tra trước khi giao lại.'
-        : '';
-      alert(`Lỗi tại bước “${stage}”: ${err.message}.${partial}${cleanupMessage}`);
-    } finally {
-      setQuizBusy(false);
+      alert('Lỗi lưu bài tập lên Google Drive: ' + err.message);
     }
-  };
-
-  // Chuyển đề secure đời cũ sang Drive nhẹ; giữ nguyên thứ tự mã đề, bài làm và điểm.
-  const migrateExamToLightDrive = async (ex) => {
-    if (!isTeacher || !ex?.secure_exam) return;
-    if (!window.confirm(`Chuyển đề “${ex.title}” sang lưu trữ tiết kiệm? Giữ mã đề, bài làm và điểm. Không thao tác khi học sinh đang thi.`)) return;
-    setQuizBusy(true);
-    let driveId=null;
-    try {
-      const {data:row,error}=await supabase.from('exam_papers')
-        .select('variants,encrypted_drive_file_id').eq('exercise_id',String(ex.id)).single();
-      if(error||!row)throw new Error(error?.message||'Không tìm thấy đề trong Supabase.');
-      if(row.encrypted_drive_file_id)throw new Error('Đề này đã lưu dạng tiết kiệm.');
-      if(!row.variants?.length || !Array.isArray(row.variants[0]?.questions))throw new Error('Bộ đề cũ không hợp lệ.');
-      const sealed=await vyEncryptExamBank(null,null,row.variants);
-      driveId=await uploadToGoogleDrive(`SECURE_[CHUYEN-CU] ${ex.title}.json`,sealed.content,
-        'application/json',false,'create_exercise');
-      const readBack=await fetchFromGoogleDrive(driveId,true);
-      if(!readBack)throw new Error('Đã lưu nhưng chưa đọc lại được file Drive. Chưa chuyển dữ liệu Supabase.');
-      const testBank=await vyDecryptExamBank(readBack,sealed.key);
-      if(testBank.variants?.length!==row.variants.length)throw new Error('Số mã đề trên Drive không khớp.');
-      const {error:migrationError}=await supabase.rpc('exam_migrate_to_drive',{
-        p_exercise_id:String(ex.id),p_variants:vyCompactSecureVariants(row.variants),
-        p_drive_id:driveId,p_content_key:sealed.key,p_teacher_key:sealed.teacherKey
-      });
-      if(migrationError)throw migrationError;
-      await fetchData();
-      alert('Đã chuyển đề sang Drive và giảm dữ liệu Supabase. Mã đề, điểm, bài làm không đổi. File Drive cũ có thể xóa thủ công sau khi kiểm tra.');
-    }catch(err){alert('Chưa chuyển được đề: '+err.message+(driveId?' Có thể còn một file mã hóa tạm trên Drive; hãy kiểm tra thủ công.':''));}
-    finally{setQuizBusy(false);}
   };
 
   const openExercise = async (ex) => {
-    setSecurityNotice('');
-    if (ex.secure_exam) {
-      if (isTeacher) {
-        try {
-          const {data,error} = await supabase.from('exam_papers')
-            .select('variants,encrypted_drive_file_id,content_key,content_settings,teacher_key')
-            .eq('exercise_id',String(ex.id)).single();
-          if(error || !data)throw new Error(error?.message||'Thiếu dữ liệu');
-          let questions=data.variants?.[0]?.questions||[];
-          if(data.encrypted_drive_file_id){
-            const encrypted=await fetchFromGoogleDrive(data.encrypted_drive_file_id);
-            if(!encrypted)throw new Error('Không tải được đề mã hóa từ Drive.');
-            const bank=await vyDecryptExamBank(encrypted,data.content_key);
-            const reordered=vyChooseEncryptedQuestions(bank,data.variants?.[0]?.code||'GỐC');
-            questions=vyRestoreTeacherAnswers(reordered,questions);
-            const extras=await vyDecryptTeacherNotes(encrypted,data.teacher_key);
-            questions=vyAttachTeacherNotes(questions,extras,data.variants?.[0]?.code||'GỐC');
-          }
-          setActiveExercise({...ex,questions_json:questions});
-          setQuizExamCode(data.variants?.[0]?.code||'GỐC');
-          setUserAnswers({});setSubmittedScore(null);setExamSession(null);
-          const {data:submissions} = await supabase.from('submissions').select('*').eq('exercise_id',ex.id).order('created_at',{ascending:false});
-          setSubmissionsList(submissions||[]);
-        } catch(err){alert('Không mở được đề của giáo viên: '+err.message);}
-        return;
-      }
-      try {
-        const {data,error} = await supabase.rpc('exam_begin',{
-          p_exercise_id:String(ex.id),p_code:currentStudent.student_code,
-          p_password:currentStudent.password
-        });
-        if (error) throw error;
-        let questions=data.questions||[];
-        if(data.driveFileId){
-          const encrypted=await fetchFromGoogleDrive(data.driveFileId);
-          if(!encrypted)throw new Error('Không tải được đề trên Google Drive.');
-          const bank=await vyDecryptExamBank(encrypted,data.driveKey);
-          questions=vyChooseEncryptedQuestions(bank,data.examCode||'GỐC');
-        }
-        setActiveExercise({...ex,questions_json:questions});
-        setQuizExamCode(data.examCode||'GỐC');
-        setUserAnswers(data.answers||{});
-        setSubmittedScore(data.submitted?{score:data.score,correct:'—',total:questions.length}:null);
-        setExamSession({token:data.attemptToken,deadlineAt:data.deadlineAt});
-      } catch(err) {alert('Không thể vào bài kiểm tra: '+err.message);}
-      return;
-    }
-    setExamSession(null);
     let loadedExercise = { ...ex };
     if ((!ex.questions_json || ex.questions_json.length === 0) && ex.drive_file_id) {
       const jsonStr = await fetchFromGoogleDrive(ex.drive_file_id);
       if (jsonStr) {
         try {
-          const parsed = JSON.parse(jsonStr);
-          if (Array.isArray(parsed)) loadedExercise.questions_json = parsed;
-          else if (Array.isArray(parsed.questions)) {
-            loadedExercise.questions_json = parsed.questions;
-            loadedExercise.quizSettings = parsed.settings || {};
-          } else throw new Error('Dữ liệu đề không hợp lệ');
+          loadedExercise.questions_json = JSON.parse(jsonStr);
         } catch (e) {
-          alert('Lỗi đọc đề kiểm tra: ' + e.message); return;
+          console.error('Lỗi đọc JSON bài tập:', e);
         }
       }
     }
-    const studentCode = isTeacher ? 'TEACHER' : String(currentStudent?.student_code || '');
-    const generated = vyMakeStudentVariant(loadedExercise.questions_json || [], loadedExercise.quizSettings, studentCode);
-    loadedExercise.questions_json = generated.questions;
-    setQuizExamCode(generated.examCode);
     setActiveExercise(loadedExercise);
     setUserAnswers({});
     setSubmittedScore(null);
@@ -3504,16 +3123,6 @@ const examClassOptions = uploadCategory === 'home'
   const submitExercise = async () => {
     const questions = activeExercise.questions_json || [];
     if (questions.length === 0) return;
-    if (!isTeacher && activeExercise.secure_exam) {
-      if (!examSession?.token) return alert('Phiên làm bài chưa được xác thực.');
-      const {data,error} = await supabase.rpc('exam_submit',{
-        p_token:examSession.token,p_answers:userAnswers
-      });
-      if(error) return alert('Chưa thể nộp bài: '+error.message);
-      setSubmittedScore({score:data.score,correct:data.correct,total:data.total});
-      setSecurityNotice('Bài đã nộp và chấm trên máy chủ; nhật ký được lưu cho giáo viên.');
-      return;
-    }
 
     const sName = isTeacher
       ? 'Giáo viên thử bài'
@@ -3560,15 +3169,14 @@ const examClassOptions = uploadCategory === 'home'
 
     const finalScore10 = maxPoints > 0 ? Number(((earnedPoints / maxPoints) * 10).toFixed(2)) : 0;
 
-    const { error: submitError } = await supabase.from('submissions').insert([{
+    await supabase.from('submissions').insert([{
       exercise_id: activeExercise.id,
       student_name: sName,
-      student_class: quizExamCode && quizExamCode !== 'GỐC' ? `${sClass} | Mã đề ${quizExamCode}` : sClass,
+      student_class: sClass,
       score: finalScore10,
       total_correct: fullCorrectCount,
       total_questions: questions.length
     }]);
-    if (submitError) { alert('Chưa lưu được điểm lên Supabase: ' + submitError.message); return; }
 
     setSubmittedScore({
       score: finalScore10,
@@ -3618,7 +3226,7 @@ const examClassOptions = uploadCategory === 'home'
             <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-blue-600 text-white shadow-md shadow-blue-500/20 mb-1">
               <BookOpen className="w-8 h-8" />
             </div>
-            <h1 className="text-2xl font-extrabold tracking-tight text-slate-900">LỚP TOÁN THẦY VY</h1>
+            <h1 className="text-2xl font-extrabold tracking-tight text-slate-900">Web toán thầy Vy</h1>
             <p className="text-xs text-slate-500 font-medium">Đăng nhập để truy cập Bài giảng, Tài liệu & Bài tập theo lớp</p>
           </div>
 
@@ -3684,27 +3292,28 @@ const examClassOptions = uploadCategory === 'home'
   }
 
   const navTabs = [
-    { id: 'lessons', label: '1. Bài học Slide', icon: BookOpen },
-    { id: 'documents', label: '2. Tài liệu', icon: FileText },
-    { id: 'exercises', label: '3. Bài tập', icon: CheckSquare },
-    { id: 'info', label: '4. Thông tin', icon: Info },
+    { id: 'lessons', label: 'Bài học Slide', icon: BookOpen },
+    { id: 'documents', label: 'Tài liệu', icon: FileText },
+    { id: 'exercises', label: 'Bài tập', icon: CheckSquare },
+    { id: 'info', label: 'Thông tin', icon: Info },
     ...(isTeacher ? [
-      { id: 'converter', label: '✨ 5. PDF/Ảnh ➔ Slide', icon: Wand2 },
-      { id: 'students', label: '👥 6. TK Học sinh', icon: Users },
-      { id: 'vzota', label: '7. Vzota • Trộn & Chấm', icon: ScanLine }
+      { id: 'converter', label: 'PDF/Ảnh → Slide', icon: Wand2 },
+      { id: 'students', label: 'TK Học sinh', icon: Users },
+      { id: 'vzota', label: 'Trộn & Chấm', icon: ScanLine }
     ] : []),
   ];
 
   return (
-    <div className="min-h-screen bg-[#f1f5f9] pb-16 md:pb-2 font-sans text-slate-800 flex flex-col">
+    <div className="vz-studio-app min-h-screen bg-[#f1f5f9] pb-16 md:pb-2 font-sans text-slate-800 flex flex-col">
+      <style>{WEB_TOAN_STUDIO_CSS}</style>
       {/* HEADER CHÍNH MÀU TRẮNG SÁNG DỄ NHÌN */}
-      <header className="bg-white border-b border-slate-200 text-slate-800 shadow-sm sticky top-0 z-30">
-        <div className="max-w-[1600px] mx-auto px-3 py-2 flex flex-wrap items-center justify-between gap-2">
+      <header className="vz-studio-header bg-white border-b border-slate-200 text-slate-800 shadow-sm sticky top-0 z-30">
+        <div className="vz-studio-header-inner max-w-[1600px] mx-auto px-3 py-2 flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center space-x-2.5">
-            <span className="bg-[#2563eb] text-white font-extrabold text-xs px-3 py-1.5 rounded-lg tracking-wide uppercase shadow-sm">
-              π TOÁN THẦY VY
+            <span className="vz-studio-brand bg-[#2563eb] text-white font-extrabold text-xs px-3 py-1.5 rounded-lg tracking-wide uppercase shadow-sm">
+              <span className="vz-studio-brand-mark" aria-hidden="true">π</span><span>Web toán thầy Vy</span>
             </span>
-            <div className="hidden xl:flex items-center space-x-1 bg-slate-100 p-1 rounded-xl border border-slate-200">
+            <nav className="vz-studio-navigation flex items-center space-x-1 bg-slate-100 p-1 rounded-xl border border-slate-200" aria-label="Chức năng">
               {navTabs.map((t) => {
                 const Icon = t.icon;
                 return (
@@ -3722,11 +3331,11 @@ const examClassOptions = uploadCategory === 'home'
                   </button>
                 );
               })}
-            </div>
+            </nav>
           </div>
 
           {/* KHU VỰC PHÂN HỆ TRƯỜNG / NHÀ & KHỐI LỚP */}
-          <div className="flex items-center gap-2">
+          <div className="vz-studio-context flex items-center gap-2">
             {isTeacher ? (
               <>
                 <div className="flex bg-slate-100 p-1 rounded-xl border border-slate-200">
@@ -3777,11 +3386,11 @@ const examClassOptions = uploadCategory === 'home'
           </div>
 
           {/* NÚT BẢNG DẠY FULL & ĐĂNG XUẤT */}
-          <div className="flex items-center gap-1.5">
+          <div className="vz-studio-account-actions flex items-center gap-1.5">
             {activeTab === 'lessons' && (
               <button
                 onClick={() => setIsExpandedView(!isExpandedView)}
-                className="flex items-center gap-1 bg-amber-400 hover:bg-amber-500 text-slate-950 px-3 py-1.5 rounded-lg text-xs font-extrabold transition shadow-sm"
+                className="vz-studio-legacy-full-button flex items-center gap-1 bg-amber-400 hover:bg-amber-500 text-slate-950 px-3 py-1.5 rounded-lg text-xs font-extrabold transition shadow-sm"
               >
                 {isExpandedView ? <Minimize2 className="w-3.5 h-3.5" /> : <Maximize2 className="w-3.5 h-3.5" />}
                 <span className="hidden sm:inline">{isExpandedView ? 'Hiện DS Bài' : 'Bảng dạy (Full)'}</span>
@@ -3808,7 +3417,7 @@ const examClassOptions = uploadCategory === 'home'
         </div>
       </header>
 
-      <main className="max-w-[1600px] w-full mx-auto px-2 sm:px-4 py-2.5 flex-1 flex flex-col">
+      <main className="vz-studio-main max-w-[1600px] w-full mx-auto px-2 sm:px-4 py-2.5 flex-1 flex flex-col">
         {/* ==================== VZOTA: TRỘN ĐỀ & CHẤM PHIẾU HÀNG LOẠT ==================== */}
         {activeTab === 'vzota' && isTeacher && (
           <VzotaPanel
@@ -3829,10 +3438,23 @@ const examClassOptions = uploadCategory === 'home'
 
         {/* ==================== TAB 1: BÀI HỌC HTML (GIAO DIỆN XÁM TRẮNG DỄ NHÌN) ==================== */}
         {activeTab === 'lessons' && (
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 flex-1">
-            {!isExpandedView && (
-              <div className="lg:col-span-3 space-y-3 flex flex-col">
+          <div className="vz-studio-layout grid grid-cols-1 lg:grid-cols-12 gap-3 flex-1">
+            <button type="button" aria-label="Đóng thư viện" className={`vz-studio-drawer-backdrop ${studioSidebarOpen ? 'vz-studio-drawer-visible' : ''}`} onClick={() => setStudioSidebarOpen(false)} />
+            {(
+              <div className={`vz-studio-sidebar lg:col-span-3 space-y-3 flex flex-col ${isExpandedView ? 'vz-studio-sidebar-collapsed' : ''} ${studioSidebarOpen ? 'vz-studio-sidebar-open' : ''}`}>
+                <div className="vz-studio-drawer-header"><strong>Thư viện bài giảng</strong><button type="button" onClick={() => setStudioSidebarOpen(false)} aria-label="Đóng thư viện">×</button></div>
                 {isTeacher && (
+                  <>
+                    <button type="button" className="vz-studio-create-button" onClick={() => setStudioCreateOpen(true)}>
+                      <Plus className="w-4 h-4" /> Tạo bài giảng mới
+                    </button>
+                    {studioCreateOpen && (
+                      <div className="vz-studio-modal-backdrop" onMouseDown={(e) => { if (e.target === e.currentTarget) setStudioCreateOpen(false); }}>
+                        <section className="vz-studio-modal" role="dialog" aria-modal="true" aria-label="Tạo bài giảng" onKeyDown={(e) => { if (e.key === 'Escape') setStudioCreateOpen(false); }}>
+                          <div className="vz-studio-modal-top">
+                            <div><strong>Tạo bài giảng</strong><span>Thêm file HTML vào thư viện của lớp</span></div>
+                            <button type="button" onClick={() => setStudioCreateOpen(false)} aria-label="Đóng hộp thoại">×</button>
+                          </div>
                   <div className="bg-white border border-slate-200 p-3.5 rounded-2xl shadow-sm space-y-2.5 text-slate-800">
                     <div className="flex items-center justify-between">
                       <h3 className="font-extrabold text-blue-700 text-xs uppercase tracking-wider flex items-center gap-1">
@@ -3867,22 +3489,33 @@ const examClassOptions = uploadCategory === 'home'
                       Lưu Bài Học ({uploadCategory === 'school' ? 'Trường' : 'Nhà'})
                     </button>
                   </div>
+                        </section>
+                      </div>
+                    )}
+                  </>
                 )}
 
-                <div className="bg-white border border-slate-200 rounded-2xl p-3 space-y-2.5 flex-1 overflow-y-auto max-h-[82vh] shadow-sm">
+                <div className="vz-studio-library bg-white border border-slate-200 rounded-2xl p-3 space-y-2.5 flex-1 overflow-y-auto max-h-[82vh] shadow-sm">
                   <div className="flex items-center justify-between px-1 border-b border-slate-100 pb-2">
                     <h2 className="font-extrabold text-slate-700 text-xs uppercase tracking-wider">
-                      {effectiveCategory === 'school' ? '🏫 Bài giảng Trường' : '🏠 Bài giảng Nhà'} • {effectiveGrade === 0 ? 'Khác' : `K${effectiveGrade}`} ({lessons.length})
+                      {effectiveCategory === 'school' ? 'Bài giảng Trường' : 'Bài giảng Nhà'} • {effectiveGrade === 0 ? 'Khác' : `K${effectiveGrade}`} ({lessons.length})
                     </h2>
                   </div>
+                  <label className="vz-studio-search">
+                    <span className="vz-studio-search-icon" aria-hidden="true">⌕</span>
+                    <input type="search" aria-label="Tìm bài giảng" placeholder="Tìm theo tên bài giảng..." value={studioSearch} onChange={(e) => setStudioSearch(e.target.value)} />
+                  </label>
+                  {lessons.length > 0 && !lessons.some((item) => (item.title || '').toLocaleLowerCase('vi').includes(studioSearch.trim().toLocaleLowerCase('vi'))) && (
+                    <p className="vz-studio-empty">Không có bài giảng phù hợp.</p>
+                  )}
                   {lessons.length === 0 && (
                     <p className="text-xs text-slate-400 p-6 text-center">Chưa có bài học nào trong phân hệ này.</p>
                   )}
-                  {lessons.map((item) => (
+                  {lessons.filter((item) => (item.title || '').toLocaleLowerCase('vi').includes(studioSearch.trim().toLocaleLowerCase('vi'))).map((item) => (
                     <div
                       key={item.id}
-                      onClick={() => setSelectedLesson(item)}
-                      className={`p-3 rounded-xl border transition cursor-pointer ${
+                      onClick={() => { setSelectedLesson(item); setStudioSidebarOpen(false); }}
+                      className={`vz-studio-library-card p-3 rounded-xl border transition cursor-pointer ${
                         selectedLesson?.id === item.id 
                           ? 'bg-blue-50/80 border-blue-500 shadow-sm ring-1 ring-blue-500/30' 
                           : 'bg-slate-50/70 hover:bg-slate-100/80 border-slate-200'
@@ -3904,7 +3537,9 @@ const examClassOptions = uploadCategory === 'home'
                       </div>
 
                       {isTeacher && (
-                        <div className="flex items-center justify-between mt-2.5 pt-2 border-t border-slate-200/80 text-[11px]" onClick={(e) => e.stopPropagation()}>
+                        <details className="vz-studio-item-menu" onClick={(e) => e.stopPropagation()}>
+                          <summary aria-label="Thao tác với bài giảng" title="Thao tác với bài giảng">···</summary>
+                          <div className="vz-studio-item-actions flex items-center justify-between mt-2.5 pt-2 border-t border-slate-200/80 text-[11px]">
                           <button
                             onClick={() => toggleLessonStatus(item, 'is_active')}
                             className={`flex items-center gap-1 px-2 py-0.5 rounded-md font-bold ${
@@ -3941,7 +3576,8 @@ const examClassOptions = uploadCategory === 'home'
                               <Trash2 className="w-3.5 h-3.5" />
                             </button>
                           </div>
-                        </div>
+                          </div>
+                        </details>
                       )}
                     </div>
                   ))}
@@ -3949,9 +3585,21 @@ const examClassOptions = uploadCategory === 'home'
               </div>
             )}
 
-            <div className={isExpandedView ? 'lg:col-span-12' : 'lg:col-span-9'}>
+            <div className={isExpandedView ? 'vz-studio-workspace lg:col-span-12' : 'vz-studio-workspace lg:col-span-9'}>
+              <div className="vz-studio-workspace-head">
+                <div className="vz-studio-workspace-caption">
+                  <span>KHÔNG GIAN GIẢNG DẠY</span>
+                  <h1>{selectedLesson ? selectedLesson.title : 'Thư viện bài học'}</h1>
+                </div>
+                <div className="vz-studio-workspace-controls">
+                  <button type="button" className="vz-studio-mobile-lessons" onClick={() => { setIsExpandedView(false); setStudioSidebarOpen(true); }}>Thư viện</button>
+                  <button type="button" className="vz-studio-focus-button" onClick={() => setIsExpandedView(!isExpandedView)}>
+                    {isExpandedView ? 'Hiện thư viện' : 'Tập trung giảng dạy'}
+                  </button>
+                </div>
+              </div>
               {selectedLesson ? (
-                <div className="bg-white rounded-2xl shadow-md border border-slate-200 overflow-hidden flex flex-col h-[calc(100vh-68px)] relative">
+                <div className="vz-studio-iframe-shell bg-white rounded-2xl shadow-md border border-slate-200 overflow-hidden flex flex-col h-[calc(100vh-68px)] relative">
                   {iframeBlobUrl ? (
                     <iframe
                       key={iframeBlobUrl}
@@ -4218,7 +3866,7 @@ const examClassOptions = uploadCategory === 'home'
                       <div className="md:col-span-4">
                         <label className="flex items-center justify-center gap-2 w-full py-2.5 px-3 bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border-2 border-dashed border-indigo-400 rounded-xl text-xs sm:text-sm font-extrabold cursor-pointer transition">
                           <FileUp className="w-4 h-4 text-indigo-600 shrink-0" />
-                          <span>{quizBusy ? '⏳ Đang phân tích đề...' : '📄 Chọn File .TEX hoặc Word (.docx)'}</span>
+                          <span>📄 Chọn File .TEX hoặc Word (.docx)</span>
                           <input
                             type="file"
                             accept=".tex,.docx,.txt"
@@ -4244,35 +3892,6 @@ const examClassOptions = uploadCategory === 'home'
                       </div>
                     </div>
 
-                    <label className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs font-semibold text-amber-900">
-                      <input type="checkbox" checked={tfUnderlineIsTrue} onChange={e=>{
-                        if(wordQuizQuestions && !window.confirm('Đổi cách đọc Đúng/Sai sẽ bỏ dữ liệu Word vừa nhập. Bạn sẽ cần chọn lại file. Tiếp tục?')) return;
-                        setTfUnderlineIsTrue(e.target.checked);
-                        setWordQuizQuestions(null);setWordQuizNotes([]);setWordQuizReport(null);
-                        setRawQuizText('');setQuizImportWarnings([]);setQuizConfirmed(false);
-                      }}/>
-                      <span>Đề Word Azota dùng quy ước <b>gạch chân a/b/c/d = Đúng; không gạch chân = Sai</b> (kể cả khi cả 4 ý Sai). Nếu đề dùng kiểu khác, bỏ chọn TRƯỚC khi nhập Word rồi tự duyệt đáp án.</span>
-                    </label>
-
-                    <div className="rounded-xl border-2 border-blue-200 bg-blue-50 p-3 space-y-2">
-                      <h4 className="font-extrabold text-blue-900 text-sm">Giao đề theo lớp (bắt buộc)</h4>
-                      <div className="flex flex-wrap gap-2">
-                        {examClassOptions.map(cls=>(
-                          <label key={cls} className="flex items-center gap-2 bg-white border px-3 py-2 rounded-lg text-xs font-bold">
-                            <input type="checkbox" checked={assignedClasses.includes(cls)}
-                              onChange={e=>{setAssignedClasses(prev=>e.target.checked?[...prev,cls]:prev.filter(x=>x!==cls));setQuizConfirmed(false);}}/>
-                            {cls}
-                          </label>
-                        ))}
-                      </div>
-                      <label className="block text-xs font-bold">Thời lượng làm bài (phút, 5–300)
-                        <input type="number" min="5" max="300" value={examDuration}
-                          onChange={e=>setExamDuration(Number(e.target.value)||80)}
-                          className="block mt-1 w-28 rounded border px-2 py-1"/>
-                      </label>
-                      <p className="text-xs text-slate-700">Lớp chưa có trong danh sách: tạo tài khoản học sinh của lớp trước. Đề mới chấm ở Supabase, không gửi đáp án xuống trình duyệt.</p>
-                    </div>
-
                     <textarea
                       rows={7}
                       placeholder={
@@ -4295,77 +3914,21 @@ Hàm số đã cho đồng biến trên khoảng nào dưới đây?
 \\loigiai{Dựa vào bảng biến thiên, $y' > 0$ trên $(-\\infty; 0)$ và $(2; +\\infty)$.}
 \\end{ex}`}
                       value={rawQuizText}
-                      disabled={!!wordQuizQuestions}
-                      onChange={(e) => {setRawQuizText(e.target.value);setWordQuizQuestions(null);setWordQuizNotes([]);setWordQuizReport(null);setQuizConfirmed(false);setQuizImportWarnings([]);}}
+                      onChange={(e) => setRawQuizText(e.target.value)}
                       className="w-full p-3 border rounded-xl text-xs sm:text-sm font-mono bg-slate-50 focus:bg-white"
                     />
 
-                    <div className="rounded-xl border border-indigo-200 bg-indigo-50 p-3 space-y-2 text-xs">
-                      <div className="flex flex-wrap gap-4 items-center">
-                        <label className="flex gap-2 items-center font-bold"><input type="checkbox" checked={quizMixEnabled} onChange={e => {setQuizMixEnabled(e.target.checked);setQuizConfirmed(false);}}/> Trộn mã đề cho học sinh</label>
-                        <label className="font-semibold">Số mã đề <input type="number" min="1" max="30" value={quizVariantCount} disabled={!quizMixEnabled} onChange={e => {setQuizVariantCount(Math.min(30,Math.max(1,Number(e.target.value)||1)));setQuizConfirmed(false);}} className="w-16 rounded border px-2 py-1"/></label>
-                        <label className="flex gap-2 items-center"><input type="checkbox" checked={quizShuffleOptions} disabled={!quizMixEnabled} onChange={e => {setQuizShuffleOptions(e.target.checked);setQuizConfirmed(false);}}/> Đảo đáp án A/B/C/D</label>
-                      </div>
-                      <p className="text-slate-600">Các mã đề 101 trở đi; mỗi học sinh nhận mã cố định theo mã học sinh. Đảo thứ tự câu trong từng phần, giữ đúng đáp án sau khi đảo A/B/C/D.</p>
-                    </div>
-                    <div className="rounded-xl border bg-white p-3 text-xs space-y-3">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <b>Kiểm tra đề trước khi giao: {importQuestions.length} câu • {auditIssues.length} lỗi cần xử lý</b>
-                        {wordQuizReport && <span className="font-bold text-indigo-700">Word: {wordQuizReport.summary.mcq} ABCD · {wordQuizReport.summary.tf} Đ/S · {wordQuizReport.summary.short} câu ngắn</span>}
-                      </div>
-                      {wordQuizReport && <p className="text-slate-600">Nguồn: {wordQuizReport.fileName} · MathType WMF: {wordQuizReport.mediaStats.mathTypeWmf} · Hình thường: {wordQuizReport.mediaStats.bitmap} · Bảng Word: {wordQuizReport.mediaStats.tables}</p>}
-                      {auditIssues.length > 0 && <div className="bg-rose-50 text-rose-800 p-2 rounded max-h-40 overflow-auto">{auditIssues.map((x,i)=><p key={i}>• {x}</p>)}</div>}
-                      {wordQuizNotes.length > 0 && <div className="rounded bg-amber-50 p-2 text-amber-900"><b>Lưu ý chất lượng hiển thị (cần đối chiếu Word gốc):</b>{wordQuizNotes.slice(0,9).map((s,i)=><p key={i}>• {s}</p>)}</div>}
-                      {wordQuizQuestions ? <>
-                        <div className="flex flex-wrap items-center gap-2 rounded-lg bg-indigo-50 p-2">
-                          <b>Kiểm tra từng câu (không chỉ 5 câu đầu):</b>
-                          <select className="flex-1 min-w-40 rounded border bg-white px-2 py-1" value={Math.min(wordPreviewIndex,wordQuizQuestions.length-1)} onChange={e=>setWordPreviewIndex(Number(e.target.value))}>
-                            {wordQuizQuestions.map((q,i)=><option key={i} value={i}>Câu {i+1} · {q.type==='mcq'?'ABCD':q.type==='tf'?'Đúng/Sai':'Trả lời ngắn'} {q.parseWarning?'— CẦN SỬA':''}</option>)}
-                          </select>
-                          <button type="button" className="rounded border bg-white px-2 py-1" disabled={wordPreviewIndex===0} onClick={()=>setWordPreviewIndex(i=>Math.max(0,i-1))}>◀ Trước</button>
-                          <button type="button" className="rounded border bg-white px-2 py-1" disabled={wordPreviewIndex>=wordQuizQuestions.length-1} onClick={()=>setWordPreviewIndex(i=>Math.min(wordQuizQuestions.length-1,i+1))}>Sau ▶</button>
-                        </div>
-                        {wordQuizQuestions[wordPreviewIndex] && (()=>{
-                          const q=wordQuizQuestions[wordPreviewIndex];const idx=wordPreviewIndex;
-                          return <div className="space-y-2 rounded-lg border bg-slate-50 p-3">
-                            <b>Câu {idx+1} — {q.type==='mcq'?'ABCD':q.type==='tf'?'Đúng/Sai':'Trả lời ngắn'}</b>
-                            {!!q.parseWarning && <div className="rounded bg-rose-50 p-2 text-red-700">⚠ {q.parseWarning}<div className="mt-2"><button type="button" className="rounded border border-red-300 bg-white px-2 py-1 font-bold" onClick={()=>{if(window.confirm('Chỉ xác nhận sau khi đã sửa và so sánh câu này với Word gốc. Đánh dấu đã xử lý lỗi cấu trúc?'))updateWordQuiz(idx,r=>({...r,parseWarning:''}));}}>Tôi đã sửa và đối chiếu câu này</button></div></div>}
-                            <MathHtmlBox content={q.question} className="text-sm leading-relaxed"/>
-                            <details><summary className="cursor-pointer text-indigo-700">Sửa nội dung / công thức LaTeX</summary><WordFormulaEditor value={q.question} onChange={value=>updateText(idx,'question',value)} geminiApiKey={geminiApiKey} PreviewComponent={MathHtmlBox}/></details>
-                            {q.type==='mcq' && <>
-                              {q.options.map((v,j)=><div key={j} className="rounded border bg-white p-2"><b>{'ABCD'[j]}.</b><MathHtmlBox content={v} className="text-sm"/><details><summary className="cursor-pointer text-indigo-700">Sửa phương án {'ABCD'[j]} / LaTeX</summary><WordFormulaEditor value={v} onChange={value=>updateWordQuiz(idx,r=>({...r,options:r.options.map((x,k)=>k===j?value:x)}))} geminiApiKey={geminiApiKey} PreviewComponent={MathHtmlBox}/></details></div>)}
-                              <label className="font-bold">Đáp án đúng:
-                                <select className="ml-2 rounded border bg-white px-2 py-1" value={q.correct??''} onChange={e=>updateWordQuiz(idx,r=>({...r,correct:e.target.value===''?null:Number(e.target.value)}))}>
-                                  <option value="">Chưa xác định</option>{'ABCD'.split('').map((letter,j)=><option key={letter} value={j}>{letter}</option>)}
-                                </select>
-                              </label>
-                            </>}
-                            {q.type==='tf' && q.statements.map((st,j)=><div key={j} className="rounded border bg-white p-2"><b>{'abcd'[j]})</b> <MathHtmlBox content={st.text} className="text-sm"/>
-                              <div className="mt-1 flex flex-wrap items-center gap-2"><select className="rounded border px-2 py-1" value={st.isTrue===null?'':st.isTrue?'T':'F'} onChange={e=>updateWordQuiz(idx,r=>({...r,statements:r.statements.map((v,k)=>k===j?{...v,isTrue:e.target.value==='T'?true:e.target.value==='F'?false:null,answerSource:'Giáo viên sửa thủ công'}:v)}))}>
-                                <option value="">Chưa rõ</option><option value="T">Đúng</option><option value="F">Sai</option></select>
-                                <details className="flex-1"><summary className="cursor-pointer text-indigo-700">Sửa mệnh đề / LaTeX</summary><WordFormulaEditor value={st.text} onChange={value=>updateWordQuiz(idx,r=>({...r,statements:r.statements.map((v,k)=>k===j?{...v,text:value}:v)}))} geminiApiKey={geminiApiKey} PreviewComponent={MathHtmlBox}/></details>
-                              </div>
-                            </div>)}
-                            {q.type==='short' && <label className="flex items-center gap-2 font-bold">Đáp án ngắn:<input className="rounded border bg-white px-2 py-1" value={q.shortAnswer} onChange={e=>updateText(idx,'shortAnswer',e.target.value)}/></label>}
-                          </div>;
-                        })()}
-                      </> : (!!importQuestions.length && <details><summary className="cursor-pointer font-bold text-indigo-700">Xem trước câu hỏi (LaTeX/văn bản)</summary><div className="mt-2 max-h-80 space-y-2 overflow-auto">{importQuestions.slice(0,5).map((q,i)=><div key={i}><b>Câu {i+1}:</b><MathHtmlBox content={q.question}/></div>)}</div></details>)}
-                      <label className="flex gap-2 items-start font-semibold"><input type="checkbox" checked={quizConfirmed} disabled={auditIssues.length>0 || !importQuestions.length} onChange={e=>setQuizConfirmed(e.target.checked)}/>
-                        Tôi đã duyệt lần lượt đủ {importQuestions.length} câu, đối chiếu biểu thức MathType/SVG, hình, bảng và đáp án với Word gốc. Không giao đề nếu còn mục bị sai.
-                      </label>
-                    </div>
                     {/* Xem trước nhanh số câu đã nhận diện */}
                     <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
                       <span className="text-xs font-bold text-slate-600">
                         🔍 Đã nhận diện tự động:{' '}
                         <strong className="text-indigo-700">
-                          {importQuestions.length} câu hỏi
+                          {parseAzotaOrTexToQuestions(rawQuizText).length} câu hỏi
                         </strong>{' '}
                         (Hỗ trợ công thức LaTeX, Bảng biến thiên <code>\tkzTab</code>, Đồ thị SVG, Trắc nghiệm, Đúng/Sai, Trả lời ngắn)
                       </span>
 
                       <button
-                        disabled={!quizConfirmed || quizBusy}
                         onClick={addExercise}
                         className="bg-[#2563eb] hover:bg-blue-700 text-white font-extrabold px-6 py-2.5 rounded-xl text-xs sm:text-sm shadow-md transition"
                       >
@@ -4375,7 +3938,6 @@ Hàm số đã cho đồng biến trên khoảng nào dưới đây?
                   </div>
                 )}
 
-                {isTeacher && <div className="bg-white rounded-xl p-3 flex flex-wrap gap-3 items-center justify-between text-xs"><span className="font-bold text-slate-700">📁 Drive: KHO_DU_LIEU_WEB_TOAN / Đề kiểm tra</span><button disabled={quizBusy} onClick={moveExistingExercisesToFolder} className="rounded-lg border border-indigo-300 px-3 py-2 text-indigo-700 font-bold disabled:opacity-50">Chuyển đề cũ vào thư mục này</button><button disabled={quizBusy} onClick={cleanupOldExamEvents} className="rounded-lg border border-emerald-300 px-3 py-2 text-emerald-800 font-bold disabled:opacity-50">Dọn nhật ký trên 60 ngày</button>{quizFolderNotice && <p className="w-full text-blue-700">{quizFolderNotice}</p>}</div>}
                 {/* DANH SÁCH ĐỀ KIỂM TRA ĐÃ GIAO */}
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                   {exercises.length === 0 && (
@@ -4400,11 +3962,8 @@ Hàm số đã cho đồng biến trên khoảng nào dưới đây?
                           </span>
                         </div>
                         <p className="text-xs text-slate-500 mt-1">
-                          Giao diện chuẩn Azota • {ex.secure_exam ? 'Chấm trên Supabase' : 'Chấm theo chế độ cũ'}
+                          Giao diện chuẩn Azota • Chấm điểm tự động
                         </p>
-                        {isTeacher && ex.secure_exam && <p className="text-xs text-blue-800 mt-1 font-bold">
-                          Lớp: {(ex.assigned_classes||[]).join(', ') || 'Đang tải'} · {ex.duration_minutes||80} phút
-                        </p>}
                       </div>
 
                       <div className="flex items-center justify-between pt-3 border-t gap-2">
@@ -4415,26 +3974,6 @@ Hàm số đã cho đồng biến trên khoảng nào dưới đây?
                           {isTeacher ? '👁️ Xem Đề & Bảng Điểm' : '✏️ Vào Làm Bài Ngay'}
                         </button>
 
-                        {isTeacher && ex.secure_exam && !ex.encrypted_drive_file_id && (
-                          <button disabled={quizBusy} onClick={()=>migrateExamToLightDrive(ex)}
-                            className="rounded-lg bg-green-100 text-green-900 px-2 py-2 text-xs font-bold disabled:opacity-50"
-                            title="Chuyển dữ liệu nặng khỏi Supabase, giữ nguyên kết quả">Giảm MB</button>
-                        )}
-                        {isTeacher && ex.secure_exam && (
-                          <button onClick={()=>setMonitorExercise(ex)}
-                            className="rounded-lg bg-amber-100 text-amber-900 px-2 py-2 text-xs font-bold">
-                            Giám sát
-                          </button>
-                        )}
-                        {isTeacher && ex.secure_exam && (
-                            <button
-                          onClick={() => setStatsExercise(ex)}
-                            className="rounded-lg bg-indigo-100 text-indigo-900 px-2 py-2 text-xs font-bold"
-                                >
-                            Thống kê / Mật khẩu
-                          </button>
-                            )}
-                        
                         {isTeacher && (
                           <div className="flex items-center gap-1">
                             <button
@@ -4457,25 +3996,10 @@ Hàm số đã cho đồng biến trên khoảng nào dưới đây?
                     </div>
                   ))}
                 </div>
-                {isTeacher && monitorExercise && <ExamTeacherMonitor supabase={supabase} exercise={monitorExercise}
-                  onClose={()=>setMonitorExercise(null)} />}
-                    
-              {isTeacher && statsExercise && (
-            <ExamClassDashboard
-                  supabase={supabase}
-                exercise={statsExercise}
-                  onClose={() => setStatsExercise(null)}
-                  />
-                  )}
               </>
             ) : (
               /* ==================== GIAO DIỆN LÀM BÀI TRỰC TUYẾN CHUẨN AZOTA ==================== */
-              <div className="space-y-3">
-                {!isTeacher && activeExercise.secure_exam && examSession && !submittedScore &&
-                  <ExamGuard supabase={supabase} token={examSession.token} deadlineAt={examSession.deadlineAt}
-                    onTimeUp={()=>submitExercise()} onViolation={()=>{}} />}
-                {securityNotice && <p className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800">{securityNotice}</p>}
-                <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
                 {/* Cột trái (8 phần): Nội dung Đề thi hiển thị Toán KaTeX, Bảng biến thiên, Đồ thị */}
                 <div className="lg:col-span-8 space-y-4">
                   <div className="bg-white p-4 sm:p-5 rounded-2xl shadow-sm border flex flex-wrap items-center justify-between gap-2">
@@ -4486,16 +4010,10 @@ Hàm số đã cho đồng biến trên khoảng nào dưới đây?
                       <h2 className="font-extrabold text-lg sm:text-xl text-slate-900 mt-1">
                         {activeExercise.title}
                       </h2>
-                      {quizExamCode && quizExamCode !== 'GỐC' && <p className="mt-1 font-extrabold text-indigo-700 text-sm">Mã đề: {quizExamCode}</p>}
                     </div>
 
                     <button
-                      onClick={() => {
-                        if (!isTeacher && activeExercise.secure_exam && examSession?.token && !submittedScore) {
-                          supabase.rpc('exam_log_event', {p_token:examSession.token,p_type:'PAGE_EXIT',p_detail:{}});
-                        }
-                        setActiveExercise(null);
-                      }}
+                      onClick={() => setActiveExercise(null)}
                       className="text-xs font-extrabold text-slate-600 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 px-3.5 py-2 rounded-xl transition"
                     >
                       ← Quay lại danh sách đề
@@ -4555,7 +4073,7 @@ Hàm số đã cho đồng biến trên khoảng nào dưới đây?
                                 let btnStyle = 'bg-slate-50/80 hover:bg-blue-50/60 border-slate-200 text-slate-800';
                                 let circleStyle = 'bg-white border border-slate-300 text-slate-700';
 
-                                if (submittedScore && (!activeExercise.secure_exam || isTeacher)) {
+                                if (submittedScore) {
                                   if (isCorrect) {
                                     btnStyle = 'bg-emerald-50 border-2 border-emerald-500 text-emerald-950 font-bold';
                                     circleStyle = 'bg-emerald-600 text-white';
@@ -4666,7 +4184,7 @@ Hàm số đã cho đồng biến trên khoảng nào dưới đây?
                                 placeholder="VD: 12,5 hoặc -3"
                                 className="px-4 py-2 border-2 border-indigo-300 focus:border-blue-600 rounded-xl text-sm sm:text-base font-extrabold text-indigo-900 w-48 outline-none bg-white"
                               />
-                              {submittedScore && (!activeExercise.secure_exam || isTeacher) && (
+                              {submittedScore && (
                                 <span className="text-xs sm:text-sm font-extrabold text-emerald-700 bg-emerald-100 px-3 py-1 rounded-lg">
                                   Đáp án chuẩn: {q.shortAnswer}
                                 </span>
@@ -4749,14 +4267,13 @@ Hàm số đã cho đồng biến trên khoảng nào dưới đây?
                       >
                         ✓ NỘP BÀI & CHẤM ĐIỂM NGAY
                       </button>
-                    ) : activeExercise.secure_exam && !isTeacher ? (
-                      <p className="rounded-lg bg-green-50 p-3 text-center font-extrabold text-green-800 text-xs">
-                        Đã nộp bài. Mỗi học sinh chỉ có một lượt làm đề này.
-                      </p>
                     ) : (
                       <button
-                        onClick={() => {setUserAnswers({});setSubmittedScore(null);}}
-                        className="w-full bg-indigo-600 hover:bg-blue-700 text-white font-extrabold py-3 rounded-xl shadow text-xs sm:text-sm transition"
+                        onClick={() => {
+                          setUserAnswers({});
+                          setSubmittedScore(null);
+                        }}
+                        className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold py-3 rounded-xl shadow text-xs sm:text-sm transition"
                       >
                         🔄 Làm lại đề này
                       </button>
@@ -4792,7 +4309,6 @@ Hàm số đã cho đồng biến trên khoảng nào dưới đây?
                     </div>
                   )}
                 </div>
-              </div>
               </div>
             )}
           </div>
@@ -5569,7 +5085,7 @@ Hàm số đã cho đồng biến trên khoảng nào dưới đây?
         </div>
       )}
       
-      <nav className="xl:hidden fixed bottom-0 left-0 right-0 bg-white border-t border-slate-200 flex justify-around py-2 z-30 shadow-lg">
+      <nav className="vz-studio-bottom-navigation xl:hidden fixed bottom-0 left-0 right-0 bg-white border-t border-slate-200 flex justify-around py-2 z-30 shadow-lg">
         {navTabs.map((t) => {
           const Icon = t.icon;
           return (
@@ -5589,9 +5105,3 @@ Hàm số đã cho đồng biến trên khoảng nào dưới đây?
     </div>
   );
 }
-
- // MRVY student portal ALWAYS has precedence over teacher session.
-   export default function App() {
-     return <MrvyGateway><CoreApp/></MrvyGateway>;
-   }
-
