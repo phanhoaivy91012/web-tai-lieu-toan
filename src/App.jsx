@@ -103,6 +103,73 @@ const WEB_TOAN_STUDIO_CSS = String.raw`
 .vz-studio-app .vz-studio-account-actions button:last-child{border:1px solid #f4e8e8!important;background:#fff8f8!important;color:#bd4658!important}
 @media(max-width:960px){.vz-studio-sidebar.vz-studio-sidebar-collapsed{display:none!important}.vz-studio-sidebar.vz-studio-sidebar-open:not(.vz-studio-sidebar-collapsed){display:flex!important}}
 
+.vz-studio-app .vz-studio-header-inner{max-width:none!important;grid-template-columns:minmax(0,1fr) auto!important;grid-template-areas:"nav actions" "context context"!important;gap:3px 10px!important;padding:5px clamp(10px,1.1vw,18px)!important;align-items:center!important}
+.vz-studio-app .vz-studio-header-inner>div:first-child{display:flex!important;flex-wrap:nowrap!important;align-items:center!important;gap:13px!important;min-width:0;max-width:100%;height:42px}
+.vz-studio-app .vz-studio-brand{flex:0 0 auto!important;font-size:12px!important;gap:7px!important;line-height:1.1!important}
+.vz-studio-app .vz-studio-brand-mark{width:33px;height:33px;border-radius:9px;font-size:18px}
+.vz-studio-app .vz-studio-navigation{display:flex!important;flex:1 1 auto!important;width:0;min-width:0;max-width:none!important;align-items:center;white-space:nowrap;flex-wrap:nowrap;overflow-x:auto!important;overflow-y:hidden!important;scrollbar-width:none!important;gap:0!important}
+.vz-studio-app .vz-studio-navigation::-webkit-scrollbar,.vz-studio-app .vz-studio-context::-webkit-scrollbar{display:none}
+.vz-studio-app .vz-studio-navigation>button{flex:0 0 auto!important;min-height:34px!important;padding:0 9px!important;font-size:11.5px!important;border-radius:8px!important}
+.vz-studio-app .vz-studio-navigation>button svg{width:14px!important;height:14px!important}
+.vz-studio-app .vz-studio-account-actions{display:flex!important;align-items:center!important;justify-content:flex-end;gap:6px!important;min-width:0}
+.vz-studio-app .vz-studio-account-actions button{min-height:33px!important;padding:6px 9px!important;font-size:11.5px!important;white-space:nowrap}
+.vz-studio-app .vz-studio-context{display:flex!important;align-items:center!important;grid-area:context;flex-wrap:nowrap!important;min-width:0;min-height:38px;max-height:40px;gap:6px!important;padding:3px 0 0!important;border-top:1px solid #eef1f6;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
+.vz-studio-app .vz-studio-context>div{flex:0 0 auto;min-width:0;padding:2px!important;border-radius:9px!important;gap:1px!important}
+.vz-studio-app .vz-studio-context button{min-height:27px!important;line-height:1.2!important;padding:5px 9px!important;font-size:11.5px!important;border-radius:7px!important}
+.vz-studio-app .vz-studio-main{padding:9px clamp(9px,1vw,16px) 12px!important}
+.vz-studio-app .vz-studio-layout{grid-template-columns:250px minmax(0,1fr)!important;gap:12px!important;align-items:start!important}
+.vz-studio-app .vz-studio-layout:has(.vz-studio-sidebar-collapsed){grid-template-columns:minmax(0,1fr)!important}
+.vz-studio-app .vz-studio-layout>div{grid-column:auto!important;min-width:0}
+.vz-studio-app .vz-studio-sidebar{gap:8px!important;top:105px!important;max-height:calc(100dvh - 114px)!important}
+.vz-studio-app .vz-studio-sidebar .vz-studio-create-button{min-height:39px!important;padding:8px 11px!important;font-size:12px!important;border-radius:10px!important}
+.vz-studio-app .vz-studio-sidebar .vz-studio-library{max-height:calc(100dvh - 172px)!important;min-height:160px!important;padding:9px!important}
+.vz-studio-app .vz-studio-sidebar .vz-studio-library>div:first-child{padding:3px 5px 6px!important}
+.vz-studio-app .vz-studio-search{min-height:34px!important;margin:7px 1px!important;padding:0 9px!important}
+.vz-studio-app .vz-studio-library-card{min-height:55px!important;padding:9px 10px!important;margin-bottom:5px!important}
+.vz-studio-app .vz-studio-item-menu>summary{top:-31px}
+.vz-studio-app .vz-studio-workspace-head{min-height:39px!important;padding:0 2px 7px!important;align-items:center!important;gap:8px!important}
+.vz-studio-app .vz-studio-workspace-caption>span{display:none!important}
+.vz-studio-app .vz-studio-workspace-caption h1{font-size:16px!important;line-height:1.25!important;margin:0!important;letter-spacing:-.3px!important}
+.vz-studio-app .vz-studio-workspace-controls{gap:5px!important}
+.vz-studio-app .vz-studio-focus-button,.vz-studio-app .vz-studio-mobile-lessons{min-height:33px!important;padding:6px 10px!important;font-size:11px!important;border-radius:8px!important}
+.vz-studio-app .vz-studio-iframe-shell{height:calc(100dvh - 161px)!important;min-height:400px!important;border-radius:11px!important}
+@media(min-width:961px) and (max-width:1320px){
+.vz-studio-app .vz-studio-brand{font-size:11px!important;gap:5px!important}
+.vz-studio-app .vz-studio-brand-mark{width:30px;height:30px}
+.vz-studio-app .vz-studio-header-inner>div:first-child{gap:8px!important}
+.vz-studio-app .vz-studio-navigation>button{padding:0 7px!important;font-size:11px!important}
+.vz-studio-app .vz-studio-layout{grid-template-columns:234px minmax(0,1fr)!important}
+}
+@media(max-width:960px){
+.vz-studio-app .vz-studio-layout{grid-template-columns:minmax(0,1fr)!important}
+.vz-studio-app .vz-studio-header-inner{gap:3px 7px!important}
+.vz-studio-app .vz-studio-header-inner>div:first-child{gap:7px!important}
+.vz-studio-app .vz-studio-brand{font-size:11px!important}
+.vz-studio-app .vz-studio-sidebar{position:fixed!important;top:0!important;bottom:0!important;left:0!important;max-height:100dvh!important;z-index:85!important}
+.vz-studio-app .vz-studio-sidebar .vz-studio-library{max-height:none!important;min-height:160px!important}
+.vz-studio-app .vz-studio-iframe-shell{height:calc(100dvh - 161px)!important;min-height:340px!important}
+}
+@media(max-width:740px){
+.vz-studio-app .vz-studio-header-inner{grid-template-columns:minmax(0,1fr) auto!important;grid-template-areas:"brand actions" "navigation navigation" "context context"!important;gap:3px 8px!important;padding:6px 9px!important}
+.vz-studio-app .vz-studio-header-inner>div:first-child{display:contents!important}
+.vz-studio-app .vz-studio-brand{grid-area:brand!important;min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:12px!important}
+.vz-studio-app .vz-studio-brand-mark{width:29px;height:29px;font-size:17px;flex-shrink:0}
+.vz-studio-app .vz-studio-navigation{grid-area:navigation!important;display:flex!important;width:100%!important;max-width:100%!important;height:34px;order:initial!important}
+.vz-studio-app .vz-studio-navigation>button{min-height:32px!important;padding:0 9px!important;font-size:11px!important}
+.vz-studio-app .vz-studio-account-actions{grid-area:actions!important}
+.vz-studio-app .vz-studio-account-actions button{min-height:29px!important;padding:5px 7px!important}
+.vz-studio-app .vz-studio-context{grid-area:context!important;min-height:34px;max-height:36px;padding-top:2px!important}
+.vz-studio-app .vz-studio-context button{min-height:27px!important;padding:4px 8px!important;font-size:11px!important}
+.vz-studio-app .vz-studio-main{padding:7px 8px!important}
+.vz-studio-app .vz-studio-workspace-head{min-height:35px!important;padding-bottom:5px!important}
+.vz-studio-app .vz-studio-workspace-caption h1{font-size:14px!important;white-space:nowrap!important;display:block!important;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.vz-studio-app .vz-studio-iframe-shell{height:calc(100dvh - 174px)!important;min-height:300px!important}
+}
+@media(max-width:390px){
+.vz-studio-app .vz-studio-brand{font-size:11px!important}
+.vz-studio-app .vz-studio-workspace-caption h1{font-size:13px!important}
+.vz-studio-app .vz-studio-workspace-controls button{font-size:10px!important;padding:5px 6px!important}
+}
 `;
 
 const GRADES = [10, 11, 12, 0];
