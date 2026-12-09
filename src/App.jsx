@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { supabase } from './supabaseClient';
 import VzotaPanel from './VzotaPanel';
 import { 
@@ -73,7 +74,12 @@ const WEB_TOAN_STUDIO_CSS = String.raw`
 .vz-studio-iframe-shell{height:calc(100dvh - 205px)!important;min-height:510px;border-radius:14px!important;box-shadow:0 2px 18px rgba(30,42,67,.035)!important;border:1px solid var(--vz-line)!important}
 .vz-studio-iframe-shell iframe{background:#fff}
 .vz-studio-drawer-header,.vz-studio-drawer-backdrop{display:none}
-.vz-studio-modal-backdrop{position:fixed;inset:0;z-index:100;background:rgba(16,25,46,.48);display:grid;place-items:center;padding:18px;backdrop-filter:blur(2px)}
+.vz-studio-modal-backdrop{position:fixed;inset:0;z-index:2147483000;background:rgba(16,25,46,.48);display:grid;place-items:center;padding:18px;backdrop-filter:blur(2px)}
+.vz-studio-portal-root{--vz-bg:#f5f6f8;--vz-surface:#fff;--vz-ink:#172137;--vz-muted:#747f92;--vz-line:#e8ecf2;--vz-blue:#2e58db;--vz-blue-soft:#f0f4ff;--vz-ok:#0d997e;font-family:"Be Vietnam Pro",Inter,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--vz-ink)}
+.vz-studio-portal-root,.vz-studio-portal-root *{box-sizing:border-box}
+.vz-studio-portal-root button,.vz-studio-portal-root input,.vz-studio-portal-root select{font-family:inherit}
+.vz-studio-portal-root button:focus-visible,.vz-studio-portal-root input:focus-visible{outline:3px solid rgba(46,88,219,.22);outline-offset:2px}
+@media(max-width:600px){.vz-studio-modal-backdrop{padding:12px}.vz-studio-modal-backdrop .vz-studio-modal{max-height:calc(100dvh - 24px)}}
 .vz-studio-modal{width:min(475px,100%);max-height:min(86dvh,840px);overflow:auto;background:#fff;border:1px solid var(--vz-line);border-radius:17px;padding:22px;box-shadow:0 25px 70px rgba(11,22,46,.22)}
 .vz-studio-modal-top{display:flex;align-items:flex-start;justify-content:space-between;gap:15px;margin-bottom:17px}
 .vz-studio-modal-top>div{display:flex;flex-direction:column;gap:4px}
@@ -3429,8 +3435,8 @@ Hãy đọc chính xác nội dung Toán học trong ảnh và xuất ra định
                     <button type="button" className="vz-studio-create-button" onClick={() => setStudioCreateOpen(true)}>
                       <Plus className="w-4 h-4" /> Tạo bài giảng mới
                     </button>
-                    {studioCreateOpen && (
-                      <div className="vz-studio-modal-backdrop" onMouseDown={(e) => { if (e.target === e.currentTarget) setStudioCreateOpen(false); }}>
+                    {studioCreateOpen && typeof document !== 'undefined' && createPortal(
+                      <div className="vz-studio-modal-backdrop vz-studio-portal-root" onMouseDown={(e) => { if (e.target === e.currentTarget) setStudioCreateOpen(false); }}>
                         <section className="vz-studio-modal" role="dialog" aria-modal="true" aria-label="Tạo bài giảng" onKeyDown={(e) => { if (e.key === 'Escape') setStudioCreateOpen(false); }}>
                           <div className="vz-studio-modal-top">
                             <div><strong>Tạo bài giảng</strong><span>Thêm file HTML vào thư viện của lớp</span></div>
@@ -3471,7 +3477,8 @@ Hãy đọc chính xác nội dung Toán học trong ảnh và xuất ra định
                     </button>
                   </div>
                         </section>
-                      </div>
+                      </div>,
+                      document.body
                     )}
                   </>
                 )}
